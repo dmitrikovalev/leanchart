@@ -2,7 +2,9 @@
 
 Date: 2026-12-13, 14:30 Dubai time. Trigger: the task text was released at 12:30 ([mnvx/hackathon-frontend](https://github.com/mnvx/hackathon-frontend), `README.md`). It asks for a framework-agnostic charting **library**, not the app for people and agents that `realtime-charts-plan.md` prepared. The user asked for a plan to close the gaps and deliver by 19:12.
 
-> **Status (2026-12-13, 15:35):** deployed to production at 15:16 with the real Twelve Data feed (BTC/USD, ETH/USD); the public repository is up at https://github.com/dmitrikovalev/leanchart. Fixes found on the live feed are committed and wait for the next deploy together with the server's first-connect backfill. Details in §11.
+> **Status (2026-12-13, 15:30):** production runs `9e66b17` with every fix found on the live feed; the public repository matches it (`75a9e46` there). All phases done except the checks on a real phone and in Safari. Left for the user: the video, the transcripts zip, the submission. Details in §11.
+>
+> **Status (2026-12-13, 15:25):** deployed to production at 15:16 with the real Twelve Data feed (BTC/USD, ETH/USD); the public repository is up at https://github.com/dmitrikovalev/leanchart. Fixes found on the live feed are committed and wait for the next deploy together with the server's first-connect backfill. Details in §11.
 >
 > **Status (2026-12-13, 15:20):** Phases 1–5 done except the checks on real devices; Phase 6 partly done (README and DECISIONS drafts, the public export script). 102 tests green. Not deployed and no public repository yet: both wait for the user's word. Details in §11.
 >
@@ -348,7 +350,14 @@ Each step that leaves this machine needs the user's word.
 
 ## 11. Implementation status
 
-**2026-12-13, 15:35:** deployed and published.
+**2026-12-13, 15:30:** deployed `db04d4e` (15:24) and `9e66b17` (15:30).
+
+- The server's startup backfill (`a322d4d`, parallel thread) closed the gap at the live edge: at 15:24:46 the BTC/USD 1m snapshot missed 15:23; at 15:25:40 neither BTC/USD nor ETH/USD had a gap.
+- Checked on production (headless Chrome): the harness with 20 % duplicates and an 8 s reorder window, "Invariant holds: 180 bars equal the reference"; "Create and destroy 100 charts" back at baseline; both examples load; no console errors.
+- `REPLAY:*` symbols are listed only with `?replay=1` or when the URL names one (`9e66b17`): right after a restart the newest recording is a few minutes long.
+- The public repository was updated twice (`1441643`, `75a9e46` there), each time from a fresh export and scan.
+
+**2026-12-13, 15:25:** deployed and published.
 
 - **Deploy** (user's word at 15:15): `deploy/env-push.sh --file .env.prod` (the server's env now has `TWELVE_DATA_API_KEY`, `TD_SYMBOLS`), then `deploy/deploy.sh`: version `2ecfbfc` on both entrances in 4.8 s. Upstream connected, BTC/USD and ETH/USD subscribed, about one tick a second each; Twelve Data sends no volume for them. Checked in headless Chrome against production: live chart, attribution in the pane and the footer, timeframe switches 1m → W and semantic zoom on real history, no console errors.
 - **Public repository** (user's word at 15:15, name `leanchart`): https://github.com/dmitrikovalev/leanchart, created from `tools/export-public.sh` at `60befe5` (141 files, `--check` passed: install, typecheck, 102 tests, build, go vet, go test; the scan found only `apikey` as a parameter name). Commits there use the GitHub noreply address. The working copy is `../leanchart`; updates are a new export synced into it, a commit and a push.
