@@ -25,3 +25,4 @@ dist/
 # Library build output (npm run build:lib) and its copy served with the demo
 /web/dist-lib/
 /web/public/lib/
+/transcripts/
