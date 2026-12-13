@@ -198,7 +198,7 @@ $("dup").addEventListener("click", () => {
 $("outage").addEventListener("click", () => {
   if (chaos.down) return;
   const button = $<HTMLButtonElement>("outage");
-  let left = 75;
+  let left = 20;
   button.disabled = true;
   button.textContent = `Outage ${left} s`;
   const tick = setInterval(() => {
