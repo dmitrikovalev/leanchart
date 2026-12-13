@@ -17,6 +17,8 @@ export interface HostOptions {
   autoSize: boolean;
   /** Accessible name of the chart. */
   label: string;
+  /** "none" leaves the plain wheel to the page. */
+  wheel: "zoom" | "none";
 }
 
 export class DomHost {
@@ -97,7 +99,9 @@ export class DomHost {
       });
     }
 
-    attachGestures(root, model, this.d, () => performance.now());
+    attachGestures(root, model, this.d, () => performance.now(), {
+      wheel: options.wheel,
+    });
   }
 
   /** Asks for one frame before the next paint; many calls make one frame. */

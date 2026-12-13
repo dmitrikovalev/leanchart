@@ -9,7 +9,7 @@
 // A key used in a browser is visible to that browser's user. Data from
 // Twelve Data must be shown with "Data provided by Twelve Data".
 
-import type { TF } from "../core/timeframe";
+import { tfStart, type TF } from "../core/timeframe";
 import type { BarInput, Tick } from "../core/types";
 
 /** Twelve Data's interval names for the chart's timeframes. */
@@ -93,10 +93,15 @@ interface TimeSeriesBody {
  * - Volume is kept only if some bar has a positive volume: Twelve Data sends
  *   0 or nothing for instruments without volume (crypto, FX), and a missing
  *   volume must not read as zero.
+ * - With `timeframe`, every time is moved to the start of the chart's bucket
+ *   (weeks from Monday 00:00 UTC, months from the 1st), as our server does:
+ *   Twelve Data dates daily and longer bars in the exchange's local calendar,
+ *   and a week dated on another day would sit beside the bar the live ticks
+ *   open for the same week.
  *
  * @throws TwelveDataError for an error body.
  */
-export function parseTimeSeries(body: unknown): BarInput[] {
+export function parseTimeSeries(body: unknown, timeframe?: TF): BarInput[] {
   const b = (
     typeof body === "string" ? JSON.parse(body) : body
   ) as TimeSeriesBody;
@@ -107,7 +112,8 @@ export function parseTimeSeries(body: unknown): BarInput[] {
   const out: BarInput[] = [];
   let anyVolume = false;
   for (const v of b.values ?? []) {
-    const time = parseDatetime(v.datetime ?? "");
+    const raw = parseDatetime(v.datetime ?? "");
+    const time = raw === null || !timeframe ? raw : tfStart(timeframe, raw);
     const open = num(v.open);
     const close = num(v.close);
     if (time === null || Number.isNaN(open) || Number.isNaN(close)) continue;
@@ -126,7 +132,7 @@ export function parseTimeSeries(body: unknown): BarInput[] {
   }
   if (!anyVolume) for (const bar of out) bar.volume = null;
   out.sort((x, y) => x.time - y.time);
-  // Duplicates by open time: keep the last occurrence.
+  // Duplicates by open time (or by bucket, with a timeframe): keep the last.
   const dedup: BarInput[] = [];
   for (const bar of out) {
     if (dedup.length > 0 && dedup[dedup.length - 1]!.time === bar.time)

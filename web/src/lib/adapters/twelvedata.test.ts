@@ -91,6 +91,27 @@ describe("Twelve Data adapter", () => {
     expect(bars.every((b) => b.volume === null)).toBe(true); // crypto: no volume, never zero
   });
 
+  it("moves daily and longer bars to the chart's buckets when given a timeframe", () => {
+    const body = {
+      status: "ok",
+      values: [
+        // A week dated on a Sunday (exchange calendar) and one on a Monday.
+        { datetime: "2026-12-06", open: "1", high: "2", low: "0.5", close: "1.5", volume: "0" },
+        { datetime: "2026-11-30", open: "1", high: "2", low: "0.5", close: "1.5", volume: "0" },
+      ],
+    };
+    const raw = parseTimeSeries(body).map((b) => b.time);
+    expect(raw).toEqual([Date.UTC(2026, 10, 30) / 1000, Date.UTC(2026, 11, 6) / 1000]);
+    const weeks = parseTimeSeries(body, "1W").map((b) => b.time);
+    // Sunday 6 Dec belongs to the week that opens on Monday 30 Nov: one bar.
+    expect(weeks).toEqual([Date.UTC(2026, 10, 30) / 1000]);
+    const months = parseTimeSeries(
+      { status: "ok", values: [{ datetime: "2026-12-13", open: "1", high: "1", low: "1", close: "1" }] },
+      "1M",
+    ).map((b) => b.time);
+    expect(months).toEqual([Date.UTC(2026, 11, 1) / 1000]);
+  });
+
   it("throws Twelve Data's errors", () => {
     expect(() =>
       parseTimeSeries({

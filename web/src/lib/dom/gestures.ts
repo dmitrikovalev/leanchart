@@ -7,7 +7,8 @@ import type { Disposables } from "./disposables";
 //
 //   mouse   move = crosshair, drag = pan with inertia, wheel = zoom at the
 //           cursor, horizontal wheel = pan, ctrl+wheel = trackpad pinch,
-//           double click = reset
+//           double click = reset (with the wheel option "none" the plain
+//           wheel scrolls the page instead)
 //   touch   one finger = pan with inertia; two fingers = pinch around their
 //           midpoint (moving the midpoint pans); tap = put the crosshair
 //           there; long press = inspect: the finger moves the crosshair and
@@ -26,6 +27,7 @@ export function attachGestures(
   model: ChartModel,
   d: Disposables,
   clock: () => number,
+  options: { wheel: "zoom" | "none" } = { wheel: "zoom" },
 ): void {
   const pointers = new Map<number, { x: number; y: number }>();
   let mode: Mode = "none";
@@ -163,6 +165,9 @@ export function attachGestures(
     el,
     "wheel",
     (e) => {
+      // With wheel "none" the page keeps the plain wheel; a pinch (which
+      // browsers report as ctrl+wheel) still zooms the chart, not the page.
+      if (options.wheel === "none" && !e.ctrlKey) return;
       e.preventDefault();
       model.stopFling();
       const unit =

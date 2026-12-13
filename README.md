@@ -42,7 +42,7 @@ chart.on("needHistory", ({ timeframe, before }) => loadOlder(timeframe, before).
 
 ### Embedded view (a WebView, an iframe, a dashboard tile)
 
-The chart fills its container and follows its size (`autoSize`, a `ResizeObserver`), or you call `chart.resize(width, height)` yourself when the host owns layout (`autoSize: false`). It binds nothing on `window` or `document`: no global keys, no global listeners, so it cannot take input from the page around it. `destroy()` removes everything it created.
+The chart fills its container and follows its size (`autoSize`, a `ResizeObserver`), or you call `chart.resize(width, height)` yourself when the host owns layout (`autoSize: false`). It binds nothing on `window` or `document`: no global keys, no global listeners, so it cannot take input from the page around it. By default the mouse wheel zooms the chart and the page does not scroll under it; in a long page pass `wheel: "none"` to leave the wheel to the page (ctrl+wheel, the trackpad pinch and the keys still zoom). `destroy()` removes everything it created.
 
 **Keyboard.** The chart's root is one focusable element (role `application`, described as a chart, with its keys in its accessible name). While it has focus: ← and → pan, ↑ and ↓ (or + and −) zoom, End goes to the live bar, Home resets the view. Without focus it takes no keys.
 
@@ -54,7 +54,7 @@ The chart fills its container and follows its size (`autoSize`, a `ResizeObserve
 import { twelveData as td } from "leanchart"; // LeanChart.twelveData with the script tag
 const { parseTimeSeries, parsePriceEvent, timeSeriesUrl, priceSocketUrl, subscribeMessage } = td;
 
-chart.setHistory(parseTimeSeries(await (await fetch(timeSeriesUrl({ symbol: "BTC/USD", timeframe: "1m", apikey }))).json()));
+chart.setHistory(parseTimeSeries(await (await fetch(timeSeriesUrl({ symbol: "BTC/USD", timeframe: "1m", apikey }))).json(), "1m"));
 const ws = new WebSocket(priceSocketUrl(apikey));
 ws.onopen = () => ws.send(subscribeMessage(["BTC/USD"]));
 ws.onmessage = (e) => { const t = parsePriceEvent(e.data, "BTC/USD"); if (t) chart.pushTick(t); };
@@ -76,6 +76,7 @@ const chart = createChart(container, {
   theme: "dark",         // "dark" | "light" | your own colours
   autoTimeframe: false,  // semantic zoom: the timeframe follows the zoom
   autoSize: true,        // ResizeObserver; false when the host calls resize()
+  wheel: "zoom",         // "none": the plain wheel scrolls the page, not the chart
   title: "BTC/USD",      // legend heading and accessible name
   watermark: "",         // e.g. "Synthetic data"
   indicators: ["EMA 20", "RSI 14"], // also MACD, BB 20, VWAP, ATR 14, SMA n
@@ -94,7 +95,8 @@ chart.setConnection("live" | "reconnecting" | "offline");
 chart.setTheme("light");
 chart.setOptions({ title, watermark, precision, volume, continuous, staleAfterMs });
 chart.clear();                            // all data, for a new symbol
-chart.resize(width?, height?);            // CSS pixels; no arguments re-measures the container
+chart.resize(width, height);              // CSS pixels, both or neither
+chart.resize();                           // measure the container again and follow it
 chart.showRange(from, to); chart.fit(); chart.goLive();
 chart.timeframe;                          // the timeframe on screen
 chart.viewState();  // { timeframe, from, to, following, barWidth }, never the series
@@ -107,7 +109,9 @@ chart.destroy();    // afterwards every method does nothing; chart.destroyed ===
 - **All times are Unix seconds, UTC.** Fractional seconds are allowed (Twelve Data's `timestamp` is in seconds). A time above 10^11 is taken as milliseconds and divided, so a `Date.now()` passed by mistake still lands in the right bar.
 - Bars: `{ time, open, high, low, close, volume? }[]` in any order, or columns `{ t, o, h, l, c, v? }` of typed arrays (no copy per bar).
 - `timeframe` event: `{ timeframe, derived, auto }`. `derived: true` means the chart shows bars aggregated from finer data it has; supply authoritative ones with `setHistory(bars, { timeframe })` if you have them.
-- `needHistory` event: `{ timeframe, before }`, when the view nears the oldest bar.
+- `needHistory` event: `{ timeframe, before }`, when the view nears the oldest bar; asked once per position, and again after 3 s if no older bars arrived (a failed page is retried).
+- An event handler that throws does not stop the chart or the other handlers; its error is rethrown outside the frame, so it still reaches the console.
+- `twelveData.parseTimeSeries(body, timeframe?)`: with a timeframe, daily and longer bars are moved to the chart's buckets (weeks from Monday 00:00 UTC), as our server does.
 - `createChart(el, { debug: true })` adds `chart.debugBars(timeframe?)` for tests and harnesses; it is off by default, so the series stays private.
 
 ## Update rules

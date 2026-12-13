@@ -160,7 +160,8 @@ export class Feed {
       };
       this.chart.mergeHistory(cols, { timeframe: tf });
     } catch {
-      // The view asks again when it moves; nothing to show for a failed page.
+      // The chart asks for the same page again after a few seconds
+      // (needHistory retries a position); nothing to show meanwhile.
     } finally {
       this.loadingOlder = false;
     }

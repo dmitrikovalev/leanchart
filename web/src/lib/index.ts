@@ -64,6 +64,13 @@ export interface ChartOptions {
   autoTimeframe?: boolean;
   /** Follow the container's size. Default true. */
   autoSize?: boolean;
+  /**
+   * What the mouse wheel does over the chart. "zoom" (default) zooms and
+   * pans, and the page does not scroll under the chart. "none" leaves the
+   * wheel to the page (for a chart embedded in a long page); ctrl+wheel and
+   * the trackpad pinch still zoom, and so do the keys.
+   */
+  wheel?: "zoom" | "none";
   /** Legend heading and accessible name, e.g. the symbol. */
   title?: string;
   /** Large text behind the bars, e.g. "Synthetic data". */
@@ -153,8 +160,10 @@ export interface ChartApi {
   ): void;
   /** Removes all data (a new symbol). */
   clear(): void;
-  /** CSS pixels. Without arguments, measures the container again. */
-  resize(width?: number, height?: number): void;
+  /** Measures the container again and follows its size (autoSize). */
+  resize(): void;
+  /** Fixes the size in CSS pixels; both are required. */
+  resize(width: number, height: number): void;
   /** Shows the times [from, to]. */
   showRange(from: number, to: number): void;
   /** Back to the live bar at the default zoom. */
@@ -273,23 +282,39 @@ export function createChart(
     integrity: new Set(),
     zoomLimit: new Set(),
   };
+  // Events are emitted from inside a frame. A handler that throws must not
+  // stop the other handlers or the rest of the frame: its error is thrown
+  // again outside the frame, so it still reaches the console.
   function emit<K extends keyof ChartEvents>(event: K, payload: ChartEvents[K]) {
-    for (const h of [...handlers[event]]) h(payload);
+    for (const h of [...handlers[event]]) {
+      try {
+        h(payload);
+      } catch (err) {
+        queueMicrotask(() => {
+          throw err;
+        });
+      }
+    }
   }
 
   let host: DomHost | null = null;
   let destroyed = false;
+  // needHistory is asked once per position; the same position is asked
+  // again after NEED_RETRY_MS, so a page that failed to load is retried.
+  const NEED_RETRY_MS = 3000;
   let lastNeed = "";
+  let lastNeedAt = 0;
 
   let model: ChartModel | null = new ChartModel(modelOptions, {
     invalidate: () => host?.requestFrame(),
     range: (r) => emit("range", r),
     timeframe: (e) => emit("timeframe", e),
     needHistory: (e) => {
-      // Once per position: asking again only after older bars arrived.
       const key = `${e.timeframe}|${e.before}`;
-      if (key === lastNeed) return;
+      const t = performance.now();
+      if (key === lastNeed && t - lastNeedAt < NEED_RETRY_MS) return;
       lastNeed = key;
+      lastNeedAt = t;
       emit("needHistory", e);
     },
     integrity: (i) => emit("integrity", i),
@@ -298,6 +323,7 @@ export function createChart(
   });
   host = new DomHost(container, model, resolveTheme(options.theme), {
     autoSize: options.autoSize ?? true,
+    wheel: options.wheel ?? "zoom",
     label: modelOptions.title ? `${modelOptions.title} price chart` : "Price chart",
   });
   if (options.indicators) model.setIndicators(specs(options.indicators));
@@ -373,7 +399,9 @@ export function createChart(
       lastNeed = "";
       model?.clear();
     },
-    resize(width, height) {
+    resize(width?: number, height?: number) {
+      if ((width === undefined) !== (height === undefined))
+        throw new TypeError("resize() takes no arguments, or both width and height");
       host?.resize(width, height);
     },
     showRange(from, to) {
