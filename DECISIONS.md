@@ -6,6 +6,8 @@ The task asked for a lean charting library, written from scratch, that survives 
 
 ## 1. Research: what the tools do
 
+Two rounds, in this order: round 1 (Fri–Sat, before the task text) measured TradingView and Lightweight Charts for the task we expected; round 2 (after the task text) read the documentation of every tool the task names and then ran the same checks on five libraries side by side. The full write-up, with friction evidence, the comparison table and the raw numbers, is [docs/research.md](docs/research.md).
+
 ### TradingView (the web app)
 
 Measured by us on 2026-12-11 in headless Chrome (MacBook, 1440×900 at DPR 2, cold cache), `BINANCE:BTCUSDT` 1m, anonymous user. Scripts in `tools/bench/`, method and caveats in `docs/plans/realtime-charts-plan.md` §2.3–2.4.
@@ -60,6 +62,8 @@ Caveats: few runs, one network, and TradingView is a whole application, not a ba
 
 - **Aggregation exists where it is generic and pixel-driven** (Highcharts groups to a pixel width, amCharts to a count of intervals) **or not at all** (Lightweight Charts, uPlot, ECharts' candlesticks). TradingView switches timeframes on the server, ~300 ms each time. Nobody in this list follows the zoom along a trading ladder with calendar weeks and months, keeps a live forming bar on every level, and lets the host replace client-made bars with authoritative ones.
 - **Live feeds are assumed to be clean.** Lightweight Charts' `update()` is built for appending to the end (older bars need an opt-in flag since 5.0); none of the documentation we read describes how a chart should show a bar that changed after it closed, a bar filled in after a reconnect, or a missing interval in a 24/7 market. Gaps are either squashed (one slot per point) or left to the host (whitespace items, `null`).
+- **Measured side by side** ([docs/research.md](docs/research.md) §4): an older bar through the live call throws in Lightweight Charts, lands after the last point in ECharts and uPlot, and is placed in order only by Highcharts; none of them marks it. An exact duplicate becomes a second point in three of the four. After 100 create/destroy cycles, Highcharts Stock left two listeners per chart on `document`; the others left nothing on the page.
+- **Users feel it:** a community script on TradingView exists only to find missing bars, and TradingView's datafeed documentation says a period without bars "leaves a gap on the chart" (links in docs/research.md §2).
 - **The friction is where data meets time:** timeframe switches that wait on a server, and a picture that silently differs from what the feed delivered. That is where we put our two capabilities.
 
 ## 2. The two capabilities

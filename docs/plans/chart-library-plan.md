@@ -316,7 +316,7 @@ Answered by the user on 2026-12-13 at 14:35:
 - **Q3.** A fresh public repository (L8).
 - **Q4.** The parallel thread takes the list in §6.
 - **Q5.** `TD_SYMBOLS=BTC/USD,ETH/USD`.
-- **Q6.** The preparation sessions of 11–12 December do not go into the transcripts zip.
+- **Q6.** The preparation sessions of 11–12 December do not go into the transcripts zip. **Changed by the user at 15:50:** they do go in, because they hold the first round of research (TradingView and Lightweight Charts measurements); collect with `--since "2026-12-11 00:00"`. A second round of research covers what the first did not (`prompts/research-gaps.md`).
 
 ## 10. Rollout
 
