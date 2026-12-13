@@ -489,8 +489,10 @@
 
   .hud {
     position: absolute;
-    bottom: calc(var(--h-axis) + var(--sp-4)); /* the top-right corner holds the badges */
-    right: calc(var(--w-axis) + var(--sp-4));
+    /* Bottom left, above the attribution: the bottom right is where the live
+       bars are, and the marks of filled-in bars must not hide under it. */
+    bottom: calc(var(--h-axis) + var(--sp-4) + 26px);
+    left: var(--sp-4);
     z-index: var(--z-hud);
     display: grid;
     grid-template-columns: auto auto;

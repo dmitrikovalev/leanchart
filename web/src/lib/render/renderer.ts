@@ -288,13 +288,24 @@ export class Renderer {
   private drawIntegrityLane(ctx: Painter, s: BarStore): void {
     const m = this.m;
     const t = this.theme;
-    const h = Math.max(2, Math.round(3 * m.dpr));
+    const h = Math.max(3, Math.round(5 * m.dpr));
     const y = m.mainH - h;
     const w = Math.max(m.px, Math.floor(m.time.spacing * 0.72));
+    const pad = 2 * m.px;
     ctx.fillStyle = t.revised;
+    ctx.strokeStyle = t.revised;
+    ctx.lineWidth = m.px;
     for (let i = m.from; i <= m.to; i++) {
       if (!(s.flags[i]! & (BarFlag.Revised | BarFlag.Backfilled))) continue;
-      ctx.fillRect(Math.round(m.time.x(i)) - (w >> 1), y, w, h);
+      const xc = Math.round(m.time.x(i));
+      ctx.fillRect(xc - (w >> 1), y, w, h);
+      // A frame around the whole bar, so the mark is seen where the eye is,
+      // not only at the bottom of the chart.
+      const yh = m.price.y(s.h[i]!);
+      const yl = m.price.y(s.l[i]!);
+      ctx.beginPath();
+      ctx.rect(xc - (w >> 1) - pad + 0.5 * m.px, yh - pad + 0.5 * m.px, w + 2 * pad - m.px, yl - yh + 2 * pad - m.px);
+      ctx.stroke();
     }
     ctx.fillStyle = t.gap;
     const gw = Math.max(3 * m.px, Math.round(m.time.spacing * 0.4));
