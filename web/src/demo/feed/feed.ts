@@ -203,11 +203,14 @@ export class Feed {
           !(synthetic && this.lost === "socket");
         if (backfill) {
           // After an outage: merge, so the chart can mark what it had missed.
+          // The forming bar is merged too: its updates during the outage
+          // were lost, so it is partly filled in from history as well.
           this.chart.mergeHistory(cols, { timeframe: a.tf });
+          if (m.f) this.chart.mergeHistory([toBar(m.f)], { timeframe: a.tf });
         } else {
           this.chart.setHistory(cols, { timeframe: a.tf, keepOlder: true });
+          if (m.f) this.chart.pushBar(toBar(m.f), { timeframe: a.tf });
         }
-        if (m.f) this.chart.pushBar(toBar(m.f), { timeframe: a.tf });
         this.lost = null;
         this.loaded.add(key);
         const n = m.bars.c.length;
