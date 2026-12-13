@@ -46,14 +46,6 @@
           <button id="ind" class="btn btn--quiet" aria-haspopup="menu" aria-expanded="false">
             Indicators <span class="kbd">I</span>
           </button>
-          <div
-            id="ind-menu"
-            class="pop"
-            role="menu"
-            aria-label="Indicators"
-            style="top: 38px; left: 0"
-            hidden
-          ></div>
         </span>
         <span id="typed" class="kbd" aria-live="polite" hidden></span>
 
@@ -131,6 +123,10 @@
         <span id="foot-attrib"></span>
       </footer>
     </div>
+    <!-- The indicators menu lives outside the bar: the bar has paint
+         containment (contain: content), which clips anything that drops
+         below it. It is placed under its button when it opens. -->
+    <div id="ind-menu" class="pop" role="menu" aria-label="Indicators" style="position: fixed" hidden></div>
     <script type="module" src="/src/demo/main.ts"></script>
   </body>
 </html>

@@ -269,11 +269,18 @@ function renderMenu(vwapOK: boolean): void {
 let menuOpen = false;
 function setMenu(open: boolean): void {
   menuOpen = open;
+  if (open) {
+    const r = $("ind").getBoundingClientRect();
+    menu.style.top = `${Math.round(r.bottom + 4)}px`;
+    menu.style.left = `${Math.round(r.left)}px`;
+  }
   menu.hidden = !open;
   $("ind").setAttribute("aria-expanded", String(open));
   if (open) menu.querySelector<HTMLElement>("[role=menuitemcheckbox]")?.focus();
 }
 $("ind").addEventListener("click", () => setMenu(!menuOpen));
+// The menu is placed under its button when it opens; a resize would leave it behind.
+window.addEventListener("resize", () => menuOpen && setMenu(false));
 window.addEventListener("pointerdown", (e) => {
   if (!menuOpen) return;
   const target = e.target as Node;
