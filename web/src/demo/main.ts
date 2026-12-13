@@ -431,8 +431,17 @@ void (async () => {
     try {
       const symbols = await feed.loadSymbols();
       const select = $<HTMLSelectElement>("symbol");
+      // REPLAY:* symbols replay the server's own recording of the feed: a
+      // failover for when the live feed is down, not part of the demo. They
+      // are listed with ?replay=1, or when the URL names one.
+      const listed = symbols.filter(
+        (s) =>
+          s.kind !== "replay" ||
+          query.get("replay") === "1" ||
+          s.symbol === state.symbol,
+      );
       select.replaceChildren(
-        ...symbols.map((s) => {
+        ...listed.map((s) => {
           const o = document.createElement("option");
           o.value = o.textContent = s.symbol;
           return o;
