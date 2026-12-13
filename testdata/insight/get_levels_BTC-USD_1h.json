@@ -1,0 +1,40 @@
+{
+ "symbol": "BTC/USD",
+ "tf": "1h",
+ "as_of": "2026-12-13T14:05:12Z",
+ "levels": [
+  {
+   "price": 46500,
+   "kind": "support",
+   "touches": 3,
+   "strength": 0.82,
+   "touched_at": [
+    "2026-12-13T09:20:00Z",
+    "2026-12-13T11:35:00Z",
+    "2026-12-13T13:10:00Z"
+   ],
+   "evidence": "lows 46,505 (09:00 bar), 46,498 (11:00 bar), 46,430 (13:00 bar, false breakdown)"
+  },
+  {
+   "price": 46950,
+   "kind": "resistance",
+   "touches": 1,
+   "strength": 0.55,
+   "touched_at": [
+    "2026-12-13T10:20:00Z"
+   ],
+   "evidence": "lower high 46,950 (10:00 bar)"
+  },
+  {
+   "price": 47120,
+   "kind": "resistance",
+   "touches": 1,
+   "strength": 0.6,
+   "touched_at": [
+    "2026-12-13T07:15:00Z"
+   ],
+   "evidence": "swing high 47,120 (07:00 bar), start of the downtrend"
+  }
+ ],
+ "attribution": "Data provided by Twelve Data (https://twelvedata.com)"
+}

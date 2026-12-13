@@ -1,0 +1,13 @@
+{
+  // Type declarations of the library build (npm run build:lib).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "dist-lib/types",
+    "rootDir": "src/lib"
+  },
+  "include": ["src/lib"],
+  "exclude": ["src/lib/**/*.test.ts"]
+}

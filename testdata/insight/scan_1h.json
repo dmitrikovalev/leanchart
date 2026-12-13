@@ -1,0 +1,32 @@
+{
+ "condition": "breakout_or_false_breakout",
+ "tf": "1h",
+ "symbols": [
+  "BTC/USD",
+  "ETH/USD",
+  "SOL/USD"
+ ],
+ "as_of": "2026-12-13T14:05:12Z",
+ "matches": [
+  {
+   "symbol": "SOL/USD",
+   "type": "breakout_up",
+   "t": "2026-12-13T12:00:00Z",
+   "level": 210.0,
+   "evidence": "3 rejections at 210.00 (06:00, 08:00, 10:00 bars), 12:00 bar closed 212.45 (> level + 0.25*ATR 0.94), holding at 213.10",
+   "rank": 1
+  },
+  {
+   "symbol": "BTC/USD",
+   "type": "false_breakdown",
+   "t": "2026-12-13T13:00:00Z",
+   "level": 46500,
+   "evidence": "low 46,430, closed back above 46,500",
+   "rank": 2
+  }
+ ],
+ "no_match": [
+  "ETH/USD"
+ ],
+ "attribution": "Data provided by Twelve Data (https://twelvedata.com)"
+}

@@ -1,0 +1,11 @@
+{
+  // The layer rule, checked by the compiler: the core must build without the
+  // DOM types, so nothing in it can touch a browser API.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src/lib/core"],
+  "exclude": ["src/lib/core/**/*.test.ts"]
+}

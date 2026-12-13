@@ -1,0 +1,808 @@
+/*
+ * The chrome around the chart: shell, bars, controls, dock, overlays.
+ * Rules and rationale: docs/design.md. Load after tokens.css.
+ *
+ * Cost rules that this file follows (docs/design.md §7):
+ * - no backdrop-filter, no filter, no animated shadows, no "transition: all";
+ * - transitions only on transform, opacity and colours;
+ * - every region that updates on its own is contained, so a text change
+ *   inside it cannot lay out the rest of the page;
+ * - nothing here animates without a user action.
+ */
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: var(--fw-regular) var(--fs-body) / var(--lh-body) var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeSpeed;
+    overflow: hidden; /* the app is one screen; regions scroll, the page never does */
+    overscroll-behavior: none;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+  }
+
+  :focus {
+    outline: none;
+  }
+
+  /* Components set display, which would otherwise defeat the attribute. */
+  [hidden] {
+    display: none !important;
+  }
+
+  /* One focus style everywhere: a 2 px ring in the text colour, separated
+     from the control by 2 px of the surface. Never removed, never restyled. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--agent-fill);
+    color: var(--agent-ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
+  }
+}
+
+@layer components {
+  /* ---------- Numbers ---------- */
+
+  /* Every number in the DOM. Digits keep one width, so a ticking value does
+     not shake its neighbours. */
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    white-space: nowrap;
+  }
+
+  /* A number that updates on its own (price, HUD). The width is reserved in
+     ch, and the box is contained: writing textContent re-lays out only it. */
+  .num--live {
+    display: inline-block;
+    min-width: var(--ch, 9ch);
+    text-align: right;
+    contain: layout paint style;
+  }
+
+  .up {
+    color: var(--up-text);
+  }
+  .down {
+    color: var(--down-text);
+  }
+
+  /* ---------- Shell ---------- */
+
+  .app {
+    display: grid;
+    grid-template: "bar bar" var(--h-bar) "main dock" minmax(0, 1fr) "foot foot" var(--h-footer) / minmax(0, 1fr) auto;
+    height: 100dvh;
+    user-select: none;
+  }
+
+  .bar {
+    grid-area: bar;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-5);
+    padding: 0 var(--sp-5);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    min-width: 0;
+    contain: layout paint style;
+  }
+
+  .bar__spacer {
+    flex: 1;
+  }
+
+  .main {
+    grid-area: main;
+    min-width: 0;
+    min-height: 0;
+    position: relative;
+  }
+
+  .foot {
+    grid-area: foot;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-6);
+    padding: 0 var(--sp-5);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    color: var(--text-2);
+    font-size: var(--fs-small);
+    white-space: nowrap;
+    contain: strict;
+  }
+
+  /* ---------- Symbol and price in the bar ---------- */
+
+  .symbol {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-4);
+    font-size: var(--fs-lead);
+    font-weight: var(--fw-strong);
+    letter-spacing: -0.005em;
+  }
+
+  .price {
+    font-size: var(--fs-price);
+    font-weight: var(--fw-medium);
+    letter-spacing: -0.01em;
+    line-height: 1;
+  }
+
+  /* ---------- Buttons ---------- */
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-3);
+    height: var(--h-control);
+    padding: 0 var(--sp-5);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-control);
+    background: transparent;
+    color: var(--text);
+    font-weight: var(--fw-medium);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--t-fast) linear;
+  }
+  .btn:hover {
+    background: var(--hover);
+  }
+  .btn:active {
+    background: var(--active);
+  }
+  .btn[disabled] {
+    color: var(--text-3);
+    border-color: var(--border);
+    cursor: default;
+    background: transparent;
+  }
+
+  /* The one primary action of a surface. Ink, not a brand colour. */
+  .btn--primary {
+    background: var(--inverse);
+    border-color: var(--inverse);
+    color: var(--on-inverse);
+  }
+  .btn--primary:hover,
+  .btn--primary:active {
+    background: var(--text-2);
+    border-color: var(--text-2);
+  }
+
+  .btn--quiet {
+    border-color: transparent;
+    color: var(--text-2);
+    padding: 0 var(--sp-4);
+  }
+  .btn--quiet:hover {
+    color: var(--text);
+  }
+
+  /* Revoke, clear, delete. */
+  .btn--danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .btn--danger:hover {
+    background: var(--danger-wash);
+  }
+
+  .btn--icon {
+    width: var(--h-control);
+    padding: 0;
+  }
+
+  /* ---------- Segmented control: the timeframe bar ---------- */
+
+  .seg {
+    display: inline-flex;
+    align-items: center;
+    height: var(--h-control);
+    padding: 2px;
+    gap: 1px;
+    border-radius: var(--r-control);
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+
+  .seg__item {
+    height: 100%;
+    min-width: 30px;
+    padding: 0 var(--sp-4);
+    border: 0;
+    border-radius: calc(var(--r-control) - 2px);
+    background: transparent;
+    color: var(--text-2);
+    font-weight: var(--fw-medium);
+    cursor: pointer;
+    /* No transition: a timeframe switch is drawn in one frame (plan §4.7),
+       and the button must not lag behind the chart. */
+  }
+  .seg__item:hover {
+    color: var(--text);
+    background: var(--hover);
+  }
+  .seg__item[aria-pressed="true"] {
+    background: var(--inverse);
+    color: var(--on-inverse);
+  }
+
+  /* Auto shows the effective timeframe: "Auto 15m". */
+  .seg__item--auto {
+    padding: 0 var(--sp-5);
+  }
+  .seg__item--auto .seg__tf {
+    margin-left: var(--sp-3);
+    color: var(--text-3);
+  }
+  .seg__item--auto[aria-pressed="true"] .seg__tf {
+    color: var(--on-inverse);
+    opacity: 0.7;
+  }
+
+  /* ---------- Chips: provenance and state ---------- */
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    height: 20px;
+    padding: 0 var(--sp-3);
+    border-radius: var(--r-chip);
+    border: 1px solid var(--border-strong);
+    color: var(--text-2);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-medium);
+    white-space: nowrap;
+  }
+
+  /* "Replay ×10", "Synthetic data": data that is not the live market. Solid
+     ink, so it survives a screenshot and a projector. */
+  .chip--provenance {
+    background: var(--inverse);
+    border-color: var(--inverse);
+    color: var(--on-inverse);
+  }
+
+  .chip--warn {
+    border-color: var(--warn);
+    color: var(--warn);
+    background: var(--warn-wash);
+  }
+
+  .chip--danger {
+    border-color: var(--danger);
+    color: var(--danger);
+    background: var(--danger-wash);
+  }
+
+  /* Anything an agent made or holds: a key, a scope, an annotation label. */
+  .chip--agent {
+    background: var(--agent-fill);
+    border-color: var(--agent-fill);
+    color: var(--agent-ink);
+  }
+
+  /* The lamp: lit while ticks arrive, dark when the feed is stale. The engine
+     draws the per-tick blink on the canvas; this one changes only with the
+     connection state. */
+  .lamp {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text);
+  }
+  .lamp--off {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--text-3);
+  }
+
+  /* ---------- Avatars: people are round, agents are square ---------- */
+
+  .avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--active);
+    color: var(--text);
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-strong);
+    line-height: 1;
+  }
+  .avatar--agent {
+    border-radius: var(--r-chip);
+    background: var(--agent-fill);
+    color: var(--agent-ink);
+  }
+  /* A revoked or expired key. */
+  .avatar--off {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    color: var(--text-3);
+  }
+
+  .avatars {
+    display: inline-flex;
+    gap: var(--sp-2);
+  }
+
+  /* ---------- Keyboard hints ---------- */
+
+  .kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 var(--sp-2);
+    border-radius: var(--r-chip);
+    border: 1px solid var(--border-strong);
+    color: var(--text-2);
+    font: var(--fw-medium) var(--fs-caption) / 1 var(--font-ui);
+  }
+
+  /* ---------- Chart panes ---------- */
+
+  /* One chart, or a grid of them. The gap is the hairline between panes. */
+  .panes {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    gap: 1px;
+    background: var(--border);
+  }
+
+  .pane {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    background: var(--chart-bg);
+    contain: strict; /* a pane never affects layout outside itself */
+    overflow: hidden;
+  }
+
+  /* The engine's stacked canvases. They receive every pointer and wheel
+     event, so the browser must not scroll, zoom or select on them. */
+  .pane canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  .pane:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* DOM overlays on a pane. Small, opaque, static: they are composited over a
+     canvas that repaints every frame, and must cost nothing when it does. */
+  .pane__badges {
+    position: absolute;
+    top: var(--sp-4);
+    right: calc(var(--w-axis) + var(--sp-4)); /* clear of the price axis */
+    z-index: var(--z-overlay);
+    display: flex;
+    gap: var(--sp-2);
+  }
+
+  /* Attribution (D20). Bottom-left of every pane, above every other overlay.
+     Nothing may be placed over this corner: not the HUD, not a label. */
+  .attrib {
+    position: absolute;
+    left: var(--sp-4);
+    bottom: calc(var(--h-axis) + var(--sp-4)); /* above the time axis */
+    z-index: calc(var(--z-hud) + 1);
+    padding: 1px var(--sp-2);
+    border-radius: var(--r-chip);
+    background: var(--chart-bg);
+    color: var(--text-2);
+    font-size: var(--fs-caption);
+    line-height: 1.4;
+    user-select: text;
+  }
+
+  /* ---------- Legend ---------- */
+
+  /* Names and the remove control are DOM. The values that follow the
+     crosshair are drawn by the engine on the crosshair layer, next to these
+     rows: they change every frame and must not touch the DOM. */
+  .legend {
+    position: absolute;
+    top: var(--sp-4);
+    left: var(--sp-4);
+    z-index: var(--z-overlay);
+    display: grid;
+    gap: 1px;
+    font-size: var(--fs-small);
+    color: var(--text-2);
+  }
+  .legend__row {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    height: 20px;
+  }
+  /* The series colour is a mark beside the text; the text stays in text ink. */
+  .legend__swatch {
+    width: 10px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--c, var(--text-3));
+  }
+
+  /* ---------- Perf HUD ---------- */
+
+  .hud {
+    position: absolute;
+    bottom: calc(var(--h-axis) + var(--sp-4)); /* the top-right corner holds the badges */
+    right: calc(var(--w-axis) + var(--sp-4));
+    z-index: var(--z-hud);
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 1px var(--sp-5);
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-control);
+    background: var(--raised);
+    border: 1px solid var(--border);
+    font-size: var(--fs-small);
+    color: var(--text-2);
+    contain: layout paint style;
+    pointer-events: none;
+  }
+  .hud .num {
+    color: var(--text);
+    text-align: right;
+  }
+
+  /* ---------- Dock: chat, activity, what the agent sees ---------- */
+
+  .dock {
+    grid-area: dock;
+    width: var(--w-dock);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    contain: layout paint style;
+    user-select: text;
+  }
+  /* Closing removes the dock from layout, so the chart gets the width in one
+     resize and not in a tween that would resize the canvas every frame. */
+  .dock[hidden] {
+    display: none;
+  }
+
+  .tabs {
+    display: flex;
+    gap: var(--sp-5);
+    padding: 0 var(--sp-5);
+    height: var(--h-bar);
+    align-items: stretch;
+    border-bottom: 1px solid var(--border);
+  }
+  .tabs__tab {
+    position: relative;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--text-3);
+    font-weight: var(--fw-medium);
+    cursor: pointer;
+  }
+  .tabs__tab:hover {
+    color: var(--text);
+  }
+  .tabs__tab[aria-selected="true"] {
+    color: var(--text);
+  }
+  .tabs__tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--text);
+  }
+
+  .scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  /* ---------- Activity: the audit trail ---------- */
+
+  .activity__row {
+    display: grid;
+    grid-template-columns: 44px 22px minmax(0, 1fr) auto;
+    gap: var(--sp-4);
+    align-items: start;
+    padding: var(--sp-4) var(--sp-5);
+    border-bottom: 1px solid var(--border);
+    /* Long lists: rows off screen are not laid out or painted. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 52px;
+  }
+  .activity__time {
+    color: var(--text-3);
+    font-size: var(--fs-small);
+    line-height: 22px;
+  }
+  .activity__tool {
+    font: var(--fw-medium) var(--fs-small) / 22px var(--font-code);
+  }
+  .activity__reason {
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+  /* The newest row is tinted until the next one arrives: it shows where the
+     agent is without an animation. */
+  .activity__row--new {
+    background: var(--agent-wash);
+  }
+
+  /* ---------- Chat ---------- */
+
+  .chat {
+    display: grid;
+    gap: var(--sp-5);
+    padding: var(--sp-5);
+    align-content: start;
+  }
+  .msg {
+    max-width: 62ch;
+    overflow-wrap: anywhere;
+  }
+  .msg--user {
+    justify-self: end;
+    padding: var(--sp-3) var(--sp-5);
+    border-radius: var(--r-panel);
+    background: var(--raised);
+    border: 1px solid var(--border);
+  }
+  /* A tool call inside an answer: what the agent did, in the trail's words. */
+  .msg__tool {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-3);
+    margin: var(--sp-2) 0;
+    padding: 1px var(--sp-3);
+    border-radius: var(--r-chip);
+    background: var(--agent-wash);
+    font: var(--fs-small) / 20px var(--font-code);
+  }
+  .msg__source {
+    margin-top: var(--sp-3);
+    color: var(--text-3);
+    font-size: var(--fs-caption);
+  }
+
+  .composer {
+    display: flex;
+    gap: var(--sp-4);
+    padding: var(--sp-5);
+    border-top: 1px solid var(--border);
+  }
+
+  .field {
+    flex: 1;
+    min-width: 0;
+    height: var(--h-control);
+    padding: 0 var(--sp-4);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-control);
+    background: var(--raised);
+    color: var(--text);
+  }
+  .field::placeholder {
+    color: var(--text-3);
+  }
+
+  /* Code and JSON: the agent view panel, the connect command. */
+  .code {
+    margin: 0;
+    padding: var(--sp-5);
+    font: var(--fs-small) / 1.5 var(--font-code);
+    color: var(--text-2);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 2;
+  }
+
+  /* ---------- Popover and command palette ---------- */
+
+  .pop {
+    position: absolute;
+    z-index: var(--z-pop);
+    min-width: 200px;
+    padding: var(--sp-2);
+    border-radius: var(--r-panel);
+    background: var(--raised);
+    box-shadow: var(--shadow-pop);
+    /* Enter only. Leaving is instant: the eye is already somewhere else. */
+    animation: pop-in var(--t-base) var(--ease-out);
+  }
+
+  .palette {
+    position: fixed;
+    top: 18vh;
+    left: 50%;
+    z-index: var(--z-palette);
+    width: min(560px, calc(100vw - 32px));
+    margin-left: max(-280px, calc(-50vw + 16px));
+    border-radius: var(--r-panel);
+    background: var(--raised);
+    box-shadow: var(--shadow-pop);
+    overflow: hidden;
+    /* No entrance animation: Cmd+K must accept the next keystroke in the
+       frame it opens. */
+  }
+  .palette__input {
+    width: 100%;
+    height: 44px;
+    padding: 0 var(--sp-6);
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    font-size: var(--fs-lead);
+  }
+  .palette__input:focus-visible {
+    outline: none; /* the open palette is the focus indicator */
+  }
+  .palette__list {
+    max-height: 320px;
+    padding: var(--sp-2);
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-4);
+    height: 32px;
+    padding: 0 var(--sp-4);
+    border-radius: var(--r-control);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .item__hint {
+    margin-left: auto;
+    color: var(--text-3);
+    font-size: var(--fs-small);
+    display: inline-flex;
+    gap: var(--sp-2);
+  }
+  .item:hover,
+  .item[aria-selected="true"] {
+    background: var(--hover);
+  }
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  /* ---------- Empty and error states ---------- */
+
+  .empty {
+    display: grid;
+    gap: var(--sp-4);
+    justify-items: start;
+    padding: var(--sp-7) var(--sp-5);
+    color: var(--text-2);
+    max-width: 44ch;
+  }
+  .empty__title {
+    color: var(--text);
+    font-size: var(--fs-lead);
+    font-weight: var(--fw-strong);
+  }
+
+  /* ---------- Utilities ---------- */
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ---------- Narrow windows ---------- */
+
+  /* No mobile layout (D13), but a phone or a narrow pop-out must still show
+     the chart: the dock becomes a sheet over it, and the bar keeps only what
+     fits. */
+  @media (max-width: 900px) {
+    .dock {
+      position: fixed;
+      inset: var(--h-bar) 0 var(--h-footer) auto;
+      width: min(var(--w-dock), 100vw);
+      z-index: var(--z-dock);
+      box-shadow: var(--shadow-pop);
+    }
+    .bar .wide-only {
+      display: none;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .bar {
+      gap: var(--sp-4);
+      padding: 0 var(--sp-4);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .foot .wide-only {
+      display: none;
+    }
+    /* Too little room for four corners: the HUD goes, the badges move down
+       to sit above the attribution, and the legend row is cut, not wrapped. */
+    .hud {
+      display: none;
+    }
+    .pane__badges {
+      top: auto;
+      right: auto;
+      left: var(--sp-4);
+      bottom: calc(var(--h-axis) + var(--sp-4) + 24px);
+    }
+    .legend {
+      right: var(--w-axis);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+  }
+}

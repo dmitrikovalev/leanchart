@@ -1,0 +1,219 @@
+/*
+ * Design tokens. Rules and rationale: docs/design.md.
+ *
+ * - Dark is the default; light is selected with <html data-theme="light">.
+ *   The attribute is set by the inline script in index.html before first paint
+ *   (docs/design.md §9), so there is no media-query copy of the light block.
+ * - Every colour is a plain opaque hex value. The chart engine reads the
+ *   --chart-* values once with getComputedStyle and posts them to the Worker,
+ *   where there is no DOM and no CSS. Do not use light-dark(), color-mix() or
+ *   alpha in --chart-* tokens: the computed value of a custom property is its
+ *   source text, and the canvas would receive an expression it cannot parse.
+ * - Washes are pre-mixed against the surface they sit on, so fills stay
+ *   opaque: no blending cost and no seams where shapes overlap.
+ * - Values were computed in OKLCH and checked for contrast and for
+ *   protan/deutan separation (docs/design.md §3.6). Change them with the same
+ *   check, not by eye.
+ */
+
+@layer tokens, base, components;
+
+@layer tokens {
+  :root {
+    color-scheme: dark;
+
+    /* ---- Surfaces (cool neutral, hue 250, chroma ≈ 0.01) ---- */
+    --bg: #101418; /* the chart plane: the darkest thing on screen */
+    --surface: #171b20; /* bars, dock */
+    --raised: #20252a; /* popovers, palette, inputs */
+    --hover: #282d32;
+    --active: #31363b;
+    --selected: #22262a; /* selected row on --bg */
+    --border: #2c3136; /* hairlines between regions */
+    --border-strong: #4e5359; /* control outlines */
+
+    /* ---- Text ---- */
+    --text: #eef0f3; /* 16.2:1 on --bg */
+    --text-2: #b0b5ba; /* 8.9:1 */
+    --text-3: #878d93; /* 5.5:1; captions, units, placeholders */
+    --inverse: #eef0f3; /* primary button, provenance chips */
+    --on-inverse: #101418;
+    --focus: #eef0f3;
+
+    /* ---- Direction, as text in the chrome (≥ 4.5:1) ---- */
+    --up-text: #37c695;
+    --down-text: #fe5e51;
+
+    /* ---- Status (chrome only, always with an icon and a label) ---- */
+    --warn: #f99549;
+    --warn-wash: #31261f;
+    --danger: #ff645f;
+    --danger-wash: #311f22;
+
+    /* ---- Agent: the highlighter. Same fill and ink in both themes ---- */
+    --agent-fill: #f4dc43;
+    --agent-ink: #1c1700; /* 12.9:1 on --agent-fill */
+    --agent-wash: #2b2c1d; /* row tint in Activity and chat */
+
+    /* ---- Chart (read by the engine; opaque hex only) ---- */
+    --chart-bg: #101418;
+    --chart-grid: #1d2125;
+    --chart-axis: #34383d;
+    --chart-axis-text: #b0b5ba;
+    --chart-crosshair: #878d93;
+    --chart-label-bg: #eef0f3; /* crosshair value labels */
+    --chart-label-text: #101418;
+    --chart-watermark: #2c3136;
+
+    --chart-up: #37c695; /* closed bars */
+    --chart-down: #e24037;
+    --chart-up-live: #49eaac; /* forming bar, last-price line and label */
+    --chart-down-live: #fe5e51;
+    --chart-on-live: #0b1210; /* text on a live price label */
+    --chart-vol-up: #205b4a;
+    --chart-vol-down: #642624;
+
+    --chart-stale-up: #a0a5ab; /* the feed is stale: colour drains */
+    --chart-stale-down: #65696f;
+    --chart-vol-stale: #363b3f;
+
+    --chart-series-1: #59aaf8; /* blue */
+    --chart-series-2: #fa8746; /* orange */
+    --chart-series-3: #76e1ed; /* cyan */
+    --chart-series-4: #c287bc; /* orchid */
+    --chart-series-5: #4b64ae; /* indigo */
+    --chart-band: #171e2a; /* Bollinger / range fill */
+
+    --chart-user-line: #eef0f3; /* the human's own marks: solid */
+    --chart-agent-line: #f4dc43; /* agent marks: dashed, on a halo */
+    --chart-agent-halo: #4b4823;
+    --chart-agent-band: #2b2c1d; /* "the agent is reading this range" */
+    --chart-agent-chip: #f4dc43;
+    --chart-agent-chip-text: #1c1700;
+
+    /* ---- Type ---- */
+    --font-ui: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif;
+    --font-code: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+    --fs-caption: 11px; /* attribution, units, kbd */
+    --fs-small: 12px; /* axis labels, legend, HUD, chips */
+    --fs-body: 13px; /* controls, lists, chat */
+    --fs-lead: 15px; /* symbol name, panel titles */
+    --fs-price: 20px; /* the last price in the header */
+    --lh-tight: 1.2;
+    --lh-body: 1.45;
+    --fw-regular: 400;
+    --fw-medium: 500;
+    --fw-strong: 600;
+
+    /* ---- Space (4 px base) ---- */
+    --sp-1: 2px;
+    --sp-2: 4px;
+    --sp-3: 6px;
+    --sp-4: 8px;
+    --sp-5: 12px;
+    --sp-6: 16px;
+    --sp-7: 24px;
+    --sp-8: 32px;
+
+    /* ---- Shape: radius follows the size of the thing ---- */
+    --r-chip: 3px; /* chips, kbd, agent avatars */
+    --r-control: 5px; /* buttons, inputs, segments */
+    --r-panel: 8px; /* popovers, palette */
+    /* chart panes and bars: 0 */
+
+    /* ---- Sizes ---- */
+    --h-bar: 40px;
+    --h-footer: 24px;
+    --h-control: 28px;
+    --w-dock: 360px;
+    /* The engine owns the axes. It sets these on a pane when the widest price
+       label changes; DOM overlays use them to stay clear of the axes. */
+    --w-axis: 72px;
+    --h-axis: 24px;
+
+    /* ---- Motion: short, transform and opacity only ---- */
+    --t-fast: 80ms; /* hover, press */
+    --t-base: 120ms; /* popover, palette */
+    --t-slow: 180ms; /* dock */
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    /* ---- Elevation: one shadow, for things that float ---- */
+    --shadow-pop: 0 0 0 1px var(--border-strong), 0 12px 28px rgb(0 0 0 / 0.45);
+
+    /* ---- Stacking ---- */
+    --z-overlay: 10; /* legend, attribution, badges on a pane */
+    --z-hud: 20;
+    --z-dock: 30;
+    --z-pop: 40;
+    --z-palette: 50;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+
+    --bg: #ffffff;
+    --surface: #f5f7f9;
+    --raised: #ffffff;
+    --hover: #eaedf0;
+    --active: #e0e3e7;
+    --selected: #eceded;
+    --border: #dbdee2;
+    --border-strong: #9a9fa5;
+
+    --text: #14191e; /* 17.7:1 */
+    --text-2: #4d535a; /* 7.8:1 */
+    --text-3: #6a6f76; /* 5.1:1 */
+    --inverse: #14191e;
+    --on-inverse: #ffffff;
+    --focus: #14191e;
+
+    --up-text: #067f5c;
+    --down-text: #d01e1c;
+
+    --warn: #a54b00;
+    --warn-wash: #f4e7db;
+    --danger: #c50516;
+    --danger-wash: #f7dcde;
+
+    --agent-wash: #fdf7d6;
+
+    --chart-bg: #ffffff;
+    --chart-grid: #ebedef;
+    --chart-axis: #c8cbce;
+    --chart-axis-text: #4d535a;
+    --chart-crosshair: #6a6f76;
+    --chart-label-bg: #14191e;
+    --chart-label-text: #ffffff;
+    --chart-watermark: #dbdee2;
+
+    --chart-up: #03a578;
+    --chart-down: #d01e1c;
+    --chart-up-live: #067f5c;
+    --chart-down-live: #b2000a;
+    --chart-on-live: #ffffff;
+    --chart-vol-up: #9adbc9;
+    --chart-vol-down: #eca5a4;
+
+    --chart-stale-up: #898d91;
+    --chart-stale-down: #494e52;
+    --chart-vol-stale: #d2d4d5;
+
+    --chart-series-1: #156cdd;
+    --chart-series-2: #dc631e;
+    --chart-series-3: #139cb6;
+    --chart-series-4: #a21f8f;
+    --chart-series-5: #392f78;
+    --chart-band: #e7e6ef;
+
+    --chart-user-line: #14191e;
+    /* Yellow has no contrast on white, and a dark ochre reads as dark red to
+       a protanope. On light the agent line is ink; the halo, the dash and the
+       chip carry the identity. */
+    --chart-agent-line: #14191e;
+    --chart-agent-halo: #faeea1;
+    --chart-agent-band: #fdf7d6;
+
+    --shadow-pop: 0 0 0 1px var(--border), 0 12px 28px rgb(20 25 30 / 0.16);
+  }
+}

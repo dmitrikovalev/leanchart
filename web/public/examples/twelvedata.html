@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>LeanChart with your own Twelve Data key</title>
+  <style>
+    html, body { margin: 0; height: 100%; font: 13px/1.4 system-ui, sans-serif; background: #101418; color: #b0b5ba; }
+    form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px; }
+    input { background: #20252a; color: #eef0f3; border: 1px solid #4e5359; border-radius: 4px; padding: 4px 6px; }
+    button { background: #20252a; color: #eef0f3; border: 1px solid #4e5359; border-radius: 5px; padding: 4px 10px; cursor: pointer; }
+    .warn { margin: 0 8px 8px; color: #f99549; }
+    #chart { position: absolute; top: 96px; left: 0; right: 0; bottom: 28px; }
+    footer { position: absolute; left: 0; right: 0; bottom: 0; height: 28px; display: flex; justify-content: space-between; align-items: center; padding: 0 8px; border-top: 1px solid #2c3136; }
+    a { color: inherit; }
+  </style>
+</head>
+<body>
+  <form id="form" autocomplete="off">
+    <label>Twelve Data key <input id="key" type="password" size="34" required /></label>
+    <label>Symbol <input id="symbol" value="BTC/USD" size="12" required /></label>
+    <button type="submit">Connect</button>
+    <button type="button" id="stop">Disconnect</button>
+  </form>
+  <p class="warn">A key typed into a web page is visible to whoever uses this browser (developer tools, memory). This page keeps it in memory only and sends it to Twelve Data and nowhere else. Use a key you can revoke; in production keep keys on a server.</p>
+  <div id="chart"></div>
+  <footer><span id="status">Not connected.</span><span>Data provided by <a href="https://twelvedata.com" target="_blank" rel="noopener">Twelve Data</a></span></footer>
+
+  <script src="../lib/leanchart.iife.js"></script>
+  <script>
+    const td = LeanChart.twelveData;
+    const status = (text) => (document.getElementById("status").textContent = text);
+    let chart = null, ws = null, heartbeat = 0, retry = 0, attempt = 0, lastTick = 0;
+    let key = "", symbol = "", stopped = true;
+
+    async function timeSeries(request) {
+      const res = await fetch(td.timeSeriesUrl({ symbol, timeframe: "1m", apikey: key, ...request }));
+      return td.parseTimeSeries(await res.json()); // throws Twelve Data's errors
+    }
+
+    function open() {
+      const socket = (ws = new WebSocket(td.priceSocketUrl(key)));
+      socket.onopen = async () => {
+        socket.send(td.subscribeMessage([symbol]));
+        heartbeat = setInterval(() => socket.send(td.HEARTBEAT_MESSAGE), 10000);
+        if (attempt > 0 && lastTick > 0) {
+          // Back after an outage: fetch the silent minutes; mergeHistory closes the gap
+          // and marks those bars as backfilled.
+          try {
+            chart.mergeHistory(await timeSeries({ start: Math.floor(lastTick / 60) * 60, end: Math.ceil(Date.now() / 1000) }));
+          } catch (e) {
+            status(`Backfill failed: ${e.message}`);
+          }
+        }
+        attempt = 0;
+        chart.setConnection("live");
+        status(`Live: ${symbol}`);
+      };
+      socket.onmessage = (e) => {
+        const tick = td.parsePriceEvent(e.data, symbol);
+        if (tick) {
+          chart.pushTick(tick);
+          lastTick = tick.time;
+          return;
+        }
+        try {
+          const m = JSON.parse(e.data);
+          if (m.event === "subscribe-status" && m.fails && m.fails.length) status(`Twelve Data did not subscribe ${symbol} on this key.`);
+        } catch (_) {}
+      };
+      socket.onclose = () => {
+        clearInterval(heartbeat);
+        if (stopped || socket !== ws) return;
+        chart.setConnection("reconnecting");
+        const delay = Math.min(30000, 1000 * 2 ** attempt++);
+        status(`Connection lost; trying again in ${Math.round(delay / 1000)} s.`);
+        retry = setTimeout(open, delay);
+      };
+    }
+
+    function stop() {
+      stopped = true;
+      clearTimeout(retry);
+      clearInterval(heartbeat);
+      if (ws) ws.close();
+      ws = null;
+      if (chart) chart.setConnection("offline");
+    }
+
+    document.getElementById("form").onsubmit = async (e) => {
+      e.preventDefault();
+      stop();
+      key = document.getElementById("key").value.trim();
+      symbol = document.getElementById("symbol").value.trim().toUpperCase();
+      if (!chart) chart = LeanChart.createChart(document.getElementById("chart"), { timeframe: "1m", indicators: ["EMA 20"] });
+      chart.clear();
+      chart.setOptions({ title: symbol });
+      status(`Loading ${symbol}…`);
+      try {
+        const bars = await timeSeries({ outputsize: 1000 });
+        chart.setHistory(bars, { lastIsForming: true });
+        lastTick = bars.length ? bars[bars.length - 1].time : 0;
+      } catch (err) {
+        status(err.message);
+        return;
+      }
+      stopped = false;
+      attempt = 0;
+      open();
+    };
+    document.getElementById("stop").onclick = () => {
+      stop();
+      status("Disconnected.");
+    };
+    addEventListener("pagehide", stop);
+  </script>
+</body>
+</html>

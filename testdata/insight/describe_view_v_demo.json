@@ -1,0 +1,109 @@
+{
+ "view": {
+  "id": "v_demo",
+  "symbol": "BTC/USD",
+  "tf": "1h",
+  "mode": "fixed",
+  "range": {
+   "from": "2026-12-11T15:00:00Z",
+   "to": "2026-12-13T14:00:00Z"
+  },
+  "indicators": [
+   "EMA 20",
+   "EMA 50",
+   "RSI 14"
+  ],
+  "follow_live": true,
+  "window": "main"
+ },
+ "as_of": "2026-12-13T14:05:12Z",
+ "bar_complete": false,
+ "price": {
+  "last": 46590.85,
+  "chg_24h_pct": -1.67,
+  "chg_today_pct": -2.1,
+  "day_high": 47597.82,
+  "day_low": 46430.0
+ },
+ "trend": {
+  "dir": "down",
+  "since": "2026-12-13T07:00:00Z",
+  "strength": 0.58,
+  "evidence": [
+   "lower highs 07:00 47,120, 10:00 46,950, 12:00 46,810",
+   "close below EMA 20 (46,890.24), above EMA 50 (46,549.52)"
+  ]
+ },
+ "levels": [
+  {
+   "price": 46500,
+   "kind": "support",
+   "touches": 3,
+   "strength": 0.82,
+   "touched_at": [
+    "2026-12-13T09:20:00Z",
+    "2026-12-13T11:35:00Z",
+    "2026-12-13T13:10:00Z"
+   ],
+   "evidence": "lows 46,505 (09:00 bar), 46,498 (11:00 bar), 46,430 (13:00 bar, false breakdown)"
+  },
+  {
+   "price": 46950,
+   "kind": "resistance",
+   "touches": 1,
+   "strength": 0.55,
+   "touched_at": [
+    "2026-12-13T10:20:00Z"
+   ],
+   "evidence": "lower high 46,950 (10:00 bar)"
+  },
+  {
+   "price": 47120,
+   "kind": "resistance",
+   "touches": 1,
+   "strength": 0.6,
+   "touched_at": [
+    "2026-12-13T07:15:00Z"
+   ],
+   "evidence": "swing high 47,120 (07:00 bar), start of the downtrend"
+  }
+ ],
+ "momentum": {
+  "rsi14": 39.44,
+  "macd": -77.8,
+  "macd_signal": 38.73,
+  "macd_hist": -116.53,
+  "state": "bearish"
+ },
+ "indicators": {
+  "ema20": 46890.24,
+  "ema50": 46549.52
+ },
+ "volatility": {
+  "atr14": 159.71,
+  "atr_percentile_window_bars": 242,
+  "atr_percentile": 98
+ },
+ "events": [
+  {
+   "t": "2026-12-13T13:00:00Z",
+   "type": "false_breakdown",
+   "level": 46500,
+   "evidence": "broke 46,500 at 13:01 UTC, low 46,430.00 at 13:10, back above 46,500 from 13:36, hour closed 46,556.97"
+  },
+  {
+   "t": "2026-12-13T13:00:00Z",
+   "type": "volume_spike",
+   "evidence": "volume 418.9 = 3.9x the 20-bar average (z=14.5)"
+  }
+ ],
+ "mtf": {
+  "15m": "down",
+  "1h": "down",
+  "4h": "up",
+  "1D": "up"
+ },
+ "annotations": [],
+ "summary": "BTC/USD 1h: downtrend since 07:00 UTC (lower highs 47,120 / 46,950 / 46,810) into 46,500 support (3 touches; false breakdown to 46,430 at 13:10 on 3.9x volume); RSI 39.4; 4h and daily still up.",
+ "attribution": "Data provided by Twelve Data (https://twelvedata.com)"
+}

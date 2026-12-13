@@ -1,0 +1,53 @@
+{
+ "symbol": "BTC/USD",
+ "tf": "4h",
+ "as_of": "2026-12-13T14:05:12Z",
+ "bar_complete": false,
+ "price": {
+  "last": 46590.85
+ },
+ "trend": {
+  "dir": "up",
+  "since": "2026-12-03T00:00:00Z",
+  "strength": 0.71,
+  "evidence": [
+   "close above EMA 50 (44,609.43), EMA 50 rising",
+   "higher lows 41,814.72 (Dec 7), 44,064.96 (Dec 11)"
+  ]
+ },
+ "levels": [
+  {
+   "price": 48003.99,
+   "kind": "resistance",
+   "touches": 1,
+   "strength": 0.7,
+   "evidence": "swing high 48,003.99 (Dec 12, 20:00 UTC bar)"
+  },
+  {
+   "price": 44064.96,
+   "kind": "support",
+   "touches": 1,
+   "strength": 0.65,
+   "evidence": "higher low 44,064.96 (Dec 11)"
+  }
+ ],
+ "momentum": {
+  "rsi14": 63.06,
+  "state": "pullback within uptrend"
+ },
+ "indicators": {
+  "ema20": 46094.19,
+  "ema50": 44609.43
+ },
+ "volatility": {
+  "atr14": 362.96
+ },
+ "events": [
+  {
+   "type": "new_high",
+   "evidence": "48,003.99 on Dec 12, 20:00 UTC, highest of the period"
+  }
+ ],
+ "summary": "BTC/USD 4h: uptrend from 41,200 (Dec 3) to 48,003.99 (Dec 12, 20:00); current pullback to 46,590.85 stays above EMA 50 (44,609); RSI 63.1.",
+ "attribution": "Data provided by Twelve Data (https://twelvedata.com)"
+}

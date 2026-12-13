@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>LeanChart: a script tag, no build</title>
+  <style>body { margin: 0; font: 13px system-ui; background: #101418; color: #b0b5ba; } #chart { height: calc(100vh - 40px); } nav { height: 40px; display: flex; gap: 8px; align-items: center; padding: 0 8px; }</style>
+</head>
+<body>
+  <nav><button id="destroy">Destroy</button><span>Synthetic data, not market data.</span></nav>
+  <div id="chart"></div>
+  <script src="../lib/leanchart.iife.js"></script>
+  <script>
+    const chart = LeanChart.createChart(document.getElementById("chart"), { timeframe: "1m", title: "DEMO", watermark: "Synthetic data", indicators: ["EMA 20"] });
+    const now = Math.floor(Date.now() / 1000 / 60) * 60;
+    let price = 100;
+    const bars = [];
+    for (let t = now - 500 * 60; t < now; t += 60) {
+      const open = price;
+      price += (Math.random() - 0.5) * 0.6;
+      bars.push({ time: t, open, high: Math.max(open, price) + 0.1, low: Math.min(open, price) - 0.1, close: price, volume: 10 + Math.random() * 40 });
+    }
+    chart.setHistory(bars);
+    const timer = setInterval(() => {
+      price += (Math.random() - 0.5) * 0.2;
+      chart.pushTick({ time: Date.now() / 1000, price, volume: Math.random() });
+    }, 250);
+    document.getElementById("destroy").onclick = () => { clearInterval(timer); chart.destroy(); };
+  </script>
+</body>
+</html>

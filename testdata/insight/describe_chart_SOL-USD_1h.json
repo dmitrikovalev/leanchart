@@ -1,0 +1,43 @@
+{
+ "symbol": "SOL/USD",
+ "tf": "1h",
+ "as_of": "2026-12-13T14:05:12Z",
+ "bar_complete": false,
+ "price": {
+  "last": 213.1,
+  "chg_today_pct": 3.06,
+  "day_high": 213.65,
+  "day_low": 206.26
+ },
+ "trend": {
+  "dir": "up",
+  "evidence": [
+   "close above EMA 20 (209.24)"
+  ]
+ },
+ "levels": [
+  {
+   "price": 210.0,
+   "kind": "support",
+   "touches": 3,
+   "strength": 0.75,
+   "evidence": "former resistance (06:00, 08:00, 10:00 rejections), broken at 12:00"
+  }
+ ],
+ "momentum": {
+  "rsi14": 81.0
+ },
+ "volatility": {
+  "atr14": 0.9
+ },
+ "events": [
+  {
+   "t": "2026-12-13T12:00:00Z",
+   "type": "breakout_up",
+   "level": 210.0,
+   "evidence": "12:00 bar closed 212.45 on 2.8x the 20-bar average volume"
+  }
+ ],
+ "summary": "SOL/USD 1h: up, +3.06% today, RSI 81.0.",
+ "attribution": "Data provided by Twelve Data (https://twelvedata.com)"
+}

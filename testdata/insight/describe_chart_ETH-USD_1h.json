@@ -1,0 +1,28 @@
+{
+ "symbol": "ETH/USD",
+ "tf": "1h",
+ "as_of": "2026-12-13T14:05:12Z",
+ "bar_complete": false,
+ "price": {
+  "last": 3936.4,
+  "chg_today_pct": -0.37,
+  "day_high": 3972.0,
+  "day_low": 3908.28
+ },
+ "trend": {
+  "dir": "down",
+  "evidence": [
+   "close below EMA 20 (3,938.95)"
+  ]
+ },
+ "levels": [],
+ "momentum": {
+  "rsi14": 50.54
+ },
+ "volatility": {
+  "atr14": 12.66
+ },
+ "events": [],
+ "summary": "ETH/USD 1h: down, -0.37% today, RSI 50.5.",
+ "attribution": "Data provided by Twelve Data (https://twelvedata.com)"
+}

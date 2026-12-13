@@ -1,0 +1,21 @@
+{
+  "name": "leanchart",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.core.json",
+    "test": "vitest run",
+    "build": "npm run typecheck && npm run build:lib && vite build",
+    "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json && node scripts/copy-lib.mjs",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "prettier": "3.10.2",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  },
+  "description": "A lean real-time candlestick chart: framework-agnostic, zero dependencies."
+}

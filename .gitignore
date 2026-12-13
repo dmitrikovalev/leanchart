@@ -1,0 +1,27 @@
+/docs/how-we-built.md
+/tools/bench/
+
+# Secrets and local settings
+.env
+.env.*
+.claude/settings.local.json
+
+# Build output and dependencies
+node_modules/
+/build/
+dist/
+# The web build copied for go:embed (deploy/build.sh); the placeholder stays tracked.
+!/server/internal/web/dist/
+/server/internal/web/dist/*
+!/server/internal/web/dist/.gitkeep
+.DS_Store
+
+# Deploy log (local ops data for docs/how-we-built.md)
+/deploy/deploy-log.csv
+
+# LLM evaluation results
+/tools/llm-eval/results/
+
+# Library build output (npm run build:lib) and its copy served with the demo
+/web/dist-lib/
+/web/public/lib/

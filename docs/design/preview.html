@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design specimen: synthetic data</title>
+    <!-- Specimen of docs/design.md. Static, synthetic data only (D4): no feed, no key, no app code.
+         Open with ?theme=light, ?stale=1. Keys: T theme, S stale. -->
+    <script>
+      // The theme is chosen before first paint (docs/design.md §9).
+      (function () {
+        var t = new URLSearchParams(location.search).get("theme");
+        try { t = t || localStorage.getItem("theme"); } catch (e) {} // storage can be blocked
+        document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+      })();
+    </script>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="chrome.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="bar">
+        <div class="symbol">
+          <span>SYNTH:WALK</span>
+          <span class="price num num--live" style="--ch: 9ch" id="price">46,590.85</span>
+          <span class="num down" style="font-size: var(--fs-body); font-weight: var(--fw-medium)" id="chg">−0.70%</span>
+        </div>
+
+        <div class="seg" role="group" aria-label="Timeframe">
+          <button class="seg__item seg__item--auto" aria-pressed="false">Auto<span class="seg__tf">15m</span></button>
+          <button class="seg__item" aria-pressed="false">1m</button>
+          <button class="seg__item" aria-pressed="false">5m</button>
+          <button class="seg__item" aria-pressed="true">15m</button>
+          <button class="seg__item" aria-pressed="false">1h</button>
+          <button class="seg__item wide-only" aria-pressed="false">4h</button>
+          <button class="seg__item wide-only" aria-pressed="false">D</button>
+          <button class="seg__item wide-only" aria-pressed="false">W</button>
+        </div>
+
+        <button class="btn btn--quiet wide-only">Indicators <span class="kbd">I</span></button>
+        <span class="bar__spacer"></span>
+
+        <span class="avatars wide-only" aria-label="Connected agents">
+          <span class="avatar avatar--agent" title="Claude: Annotate, Control">C</span>
+          <span class="avatar avatar--off" title="Scanner: key revoked">S</span>
+        </span>
+        <button class="btn wide-only">Connect agent</button>
+        <button class="btn btn--quiet wide-only" aria-label="Command palette"><span class="kbd">⌘</span><span class="kbd">K</span></button>
+        <button class="btn btn--icon" id="theme" aria-label="Switch theme" title="Switch theme (T)">◐</button>
+      </header>
+
+      <main class="main">
+        <div class="panes">
+          <section class="pane" tabindex="0" aria-label="Chart">
+            <canvas id="c" role="img" aria-label="SYNTH:WALK 15m: synthetic random walk, 90 bars."></canvas>
+
+            <div class="legend">
+              <div class="legend__row">
+                <span>SYNTH:WALK</span><span style="color: var(--text-3)">15m</span>
+                <span class="num" style="color: var(--text)" id="ohlc"></span>
+              </div>
+              <div class="legend__row">
+                <span class="legend__swatch" style="--c: var(--chart-series-1)"></span><span>EMA 20</span>
+                <span class="num" style="color: var(--text)" id="e20"></span>
+              </div>
+              <div class="legend__row">
+                <span class="legend__swatch" style="--c: var(--chart-series-2)"></span><span>EMA 50</span>
+                <span class="num" style="color: var(--text)" id="e50"></span>
+              </div>
+            </div>
+
+            <div class="pane__badges">
+              <span class="chip chip--provenance">Synthetic data</span>
+              <span class="chip chip--danger" id="stale-chip" hidden>Stale: last tick 12 s ago</span>
+            </div>
+
+            <div class="hud">
+              <span>Tick to pixel</span><span class="num">6 ms</span>
+              <span>Frame p99</span><span class="num">8.4 ms</span>
+              <span>Frames</span><span class="num">120 fps</span>
+            </div>
+
+            <!-- On a real or replay symbol this corner holds the Twelve Data attribution (D20). -->
+            <div class="attrib">Synthetic data, not market data</div>
+          </section>
+        </div>
+      </main>
+
+      <aside class="dock">
+        <div class="tabs" role="tablist">
+          <button class="tabs__tab" role="tab" aria-selected="false">Ask the chart</button>
+          <button class="tabs__tab" role="tab" aria-selected="true">Activity</button>
+          <button class="tabs__tab" role="tab" aria-selected="false">What the agent sees</button>
+        </div>
+
+        <div class="scroll">
+          <div class="activity__row activity__row--new">
+            <span class="activity__time num">19:42</span>
+            <span class="avatar avatar--agent">C</span>
+            <div>
+              <div class="activity__tool">annotate_view</div>
+              <div class="activity__reason">Support 46,500: three touches since 18:30.</div>
+            </div>
+            <button class="btn btn--quiet">Dismiss</button>
+          </div>
+          <div class="activity__row">
+            <span class="activity__time num">19:42</span>
+            <span class="avatar avatar--agent">C</span>
+            <div>
+              <div class="activity__tool">set_view</div>
+              <div class="activity__reason">Timeframe 1h → 15m, to show the touches.</div>
+            </div>
+            <button class="btn">Undo</button>
+          </div>
+          <div class="activity__row">
+            <span class="activity__time num">19:41</span>
+            <span class="avatar avatar--agent">C</span>
+            <div>
+              <div class="activity__tool">describe_view</div>
+              <div class="activity__reason">Read 17:30–04:15, 15m.</div>
+            </div>
+            <span></span>
+          </div>
+
+          <div class="chat">
+            <div class="msg msg--user">What's going on here?</div>
+            <div class="msg">
+              <div class="msg__tool"><span class="avatar avatar--agent" style="width: 16px; height: 16px">C</span>describe_view</div>
+              <div>
+                Down from 47,330 into the 46,500 support, which has held three times since 18:30. EMA 20 is below EMA 50. I marked the level on your chart.
+              </div>
+              <div class="msg__source">Specimen text on synthetic data.</div>
+            </div>
+          </div>
+
+          <div class="empty">
+            <div class="empty__title">No agent is connected</div>
+            <div>Connect one to let it read this chart, mark levels on it and show you things. You choose what it may do, and you can revoke it at any time.</div>
+            <button class="btn btn--primary">Connect agent</button>
+          </div>
+        </div>
+
+        <form class="composer" onsubmit="return false">
+          <input class="field" placeholder="Ask about this chart" aria-label="Ask about this chart" />
+          <button class="btn btn--primary">Ask</button>
+        </form>
+      </aside>
+
+      <footer class="foot">
+        <span style="display: inline-flex; align-items: center; gap: 6px"><span class="lamp" id="lamp"></span><span id="state">Live</span></span>
+        <span class="wide-only"><span class="num">12</span> ticks/s</span>
+        <span class="wide-only">Tick to pixel <span class="num">6 ms</span></span>
+        <span class="bar__spacer"></span>
+        <span>Synthetic data: no market data on this page</span>
+      </footer>
+    </div>
+
+    <script>
+      // ---- The theme object the engine would receive (docs/design.md §9). ----
+      const KEYS = [
+        "bg", "grid", "axis", "axis-text", "crosshair", "label-bg", "label-text", "watermark",
+        "up", "down", "up-live", "down-live", "on-live", "vol-up", "vol-down",
+        "stale-up", "stale-down", "vol-stale",
+        "series-1", "series-2", "series-3", "series-4", "series-5", "band",
+        "user-line", "agent-line", "agent-halo", "agent-band", "agent-chip", "agent-chip-text",
+      ];
+      function readTheme() {
+        const cs = getComputedStyle(document.documentElement);
+        const t = {};
+        for (const k of KEYS) t[k] = cs.getPropertyValue("--chart-" + k).trim();
+        t.font = cs.getPropertyValue("--font-ui").trim();
+        return t;
+      }
+
+      // ---- Deterministic synthetic bars. ----
+      function bars(n) {
+        let s = 20261213;
+        const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+        // A path that tests 46,500 three times, so the specimen has a level worth marking.
+        const path = [[0, 47050], [22, 47330], [44, 46530], [53, 46830], [62, 46515], [71, 46790], [80, 46520], [89, 46720]];
+        const target = (i) => {
+          for (let k = 1; k < path.length; k++) {
+            const [a, pa] = path[k - 1], [b, pb] = path[k];
+            if (i <= b) return pa + ((pb - pa) * (i - a)) / (b - a);
+          }
+          return path[path.length - 1][1];
+        };
+        const out = [];
+        let p = target(0);
+        for (let i = 0; i < n; i++) {
+          const o = p;
+          const c = Math.max(46508, target(i) + (r() - 0.5) * 70);
+          const h = Math.max(o, c) + r() * 30;
+          const l = Math.max(46492, Math.min(o, c) - r() * 30);
+          out.push({ o, h, l, c, v: 20 + r() * 60 + Math.abs(c - o) });
+          p = c;
+        }
+        return out;
+      }
+      function ema(src, n) {
+        const k = 2 / (n + 1);
+        let e = src[0].c;
+        return src.map((b) => (e = b.c * k + e * (1 - k)));
+      }
+
+      const DATA = bars(90);
+      const E20 = ema(DATA, 20);
+      const E50 = ema(DATA, 50);
+      const fmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      let stale = new URLSearchParams(location.search).has("stale");
+
+      function draw() {
+        const T = readTheme();
+        const cv = document.getElementById("c");
+        const dpr = window.devicePixelRatio || 1;
+        const W = Math.round(cv.clientWidth * dpr);
+        const H = Math.round(cv.clientHeight * dpr);
+        cv.width = W;
+        cv.height = H;
+        const g = cv.getContext("2d", { alpha: false });
+        const px = (v) => Math.round(v * dpr); // CSS px → device px, snapped
+
+        const axisW = px(72), axisH = px(24);
+        const plotW = W - axisW, plotH = H - axisH;
+        const volH = Math.round(plotH * 0.16);
+        const line = Math.max(1, Math.round(dpr)); // one CSS pixel, whole device pixels
+
+        g.fillStyle = T.bg;
+        g.fillRect(0, 0, W, H);
+
+        // Scales.
+        let lo = Infinity, hi = -Infinity, vmax = 0;
+        for (const b of DATA) { lo = Math.min(lo, b.l); hi = Math.max(hi, b.h); vmax = Math.max(vmax, b.v); }
+        const pad = (hi - lo) * 0.12;
+        lo -= pad; hi += pad;
+        const top = px(64), bottom = plotH - volH - px(12);
+        const y = (p) => Math.round(top + ((hi - p) / (hi - lo)) * (bottom - top));
+        const step = Math.max(3, Math.floor((plotW - px(40)) / DATA.length));
+        let bw = Math.max(line, Math.floor(step * 0.72));
+        if ((bw - line) % 2) bw -= 1; // same parity as the wick, so the wick is centred
+        const x0 = plotW - px(40) - step * (DATA.length - 1);
+        const xc = (i) => x0 + i * step;
+
+        // Agent reading band: under everything, opaque.
+        g.fillStyle = T["agent-band"];
+        g.fillRect(xc(40) - step / 2, 0, step * 44, plotH);
+
+        // Grid: few, faint, one device-pixel-snapped CSS pixel.
+        g.fillStyle = T.grid;
+        const stepP = 200;
+        for (let p = Math.ceil(lo / stepP) * stepP; p < hi; p += stepP) g.fillRect(0, y(p), plotW, line);
+        for (let i = 6; i < DATA.length; i += 12) g.fillRect(xc(i), 0, line, plotH);
+
+        // Watermark.
+        g.fillStyle = T.watermark;
+        g.font = `600 ${px(44)}px ${T.font}`;
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText("Synthetic data", plotW / 2, plotH / 2);
+
+        // Volume and candles: one path and one fill per colour.
+        const last = DATA.length - 1;
+        const col = stale
+          ? { up: T["stale-up"], down: T["stale-down"], vu: T["vol-stale"], vd: T["vol-stale"], lu: T["stale-up"], ld: T["stale-down"] }
+          : { up: T.up, down: T.down, vu: T["vol-up"], vd: T["vol-down"], lu: T["up-live"], ld: T["down-live"] };
+        for (const [isUp, body, vol] of [[true, col.up, col.vu], [false, col.down, col.vd]]) {
+          g.beginPath();
+          for (let i = 0; i < last; i++) {
+            const b = DATA[i];
+            if (b.c >= b.o !== isUp) continue;
+            const vh = Math.max(line, Math.round((b.v / vmax) * volH));
+            g.rect(xc(i) - (bw - line) / 2, plotH - vh, bw, vh);
+          }
+          g.fillStyle = vol;
+          g.fill();
+          g.beginPath();
+          for (let i = 0; i < last; i++) {
+            const b = DATA[i];
+            if (b.c >= b.o !== isUp) continue;
+            g.rect(xc(i), y(b.h), line, Math.max(line, y(b.l) - y(b.h)));
+            const yt = y(Math.max(b.o, b.c));
+            g.rect(xc(i) - (bw - line) / 2, yt, bw, Math.max(line, y(Math.min(b.o, b.c)) - yt));
+          }
+          g.fillStyle = body;
+          g.fill();
+        }
+
+        // Indicators: solid, 1.5 CSS px, round joins.
+        g.lineJoin = "round";
+        g.lineWidth = 1.5 * dpr;
+        for (const [arr, c] of [[E50, T["series-2"]], [E20, T["series-1"]]]) {
+          g.beginPath();
+          for (let i = 0; i < arr.length; i++) g.lineTo(xc(i) + line / 2, y(arr[i]));
+          g.strokeStyle = c;
+          g.stroke();
+        }
+
+        // The human's own level: solid ink.
+        g.fillStyle = T["user-line"];
+        g.fillRect(0, y(47300), plotW, line);
+        g.font = `${px(11)}px ${T.font}`;
+        g.textAlign = "left";
+        g.textBaseline = "bottom";
+        g.fillText("My level 47,300.00", px(8), y(47300) - px(3));
+
+        // An agent's level: halo, dashed line, chip with the name and the reason.
+        const ya = y(46500);
+        g.fillStyle = T["agent-halo"];
+        g.fillRect(0, ya - px(3), plotW, px(7));
+        g.strokeStyle = T["agent-line"];
+        g.lineWidth = 1.5 * dpr;
+        g.setLineDash([px(6), px(4)]);
+        g.beginPath();
+        g.moveTo(0, ya + line / 2);
+        g.lineTo(plotW, ya + line / 2);
+        g.stroke();
+        g.setLineDash([]);
+        const label = "Claude  Support, 3 touches since 18:30";
+        g.font = `500 ${px(11)}px ${T.font}`;
+        const lw = Math.ceil(g.measureText(label).width) + px(12);
+        g.fillStyle = T["agent-chip"];
+        g.beginPath();
+        g.roundRect(px(8), ya + px(8), lw, px(18), px(3));
+        g.fill();
+        g.fillStyle = T["agent-chip-text"];
+        g.textBaseline = "middle";
+        g.fillText(label, px(14), ya + px(17.5));
+
+        // Live layer: the forming bar and the last-price line, in the live colour.
+        const b = DATA[last];
+        const up = b.c >= b.o;
+        const live = up ? col.lu : col.ld;
+        g.fillStyle = live;
+        g.fillRect(xc(last), y(b.h), line, y(b.l) - y(b.h));
+        const yt = y(Math.max(b.o, b.c));
+        g.fillRect(xc(last) - (bw - line) / 2, yt, bw, Math.max(line, y(Math.min(b.o, b.c)) - yt));
+        g.fillRect(0, y(b.c), plotW, line);
+
+        // Crosshair: solid hairlines; dashes belong to agents.
+        const ci = 44, cb = DATA[ci];
+        g.fillStyle = T.crosshair;
+        g.fillRect(xc(ci), 0, line, plotH);
+        g.fillRect(0, y(cb.c), plotW, line);
+
+        // Axes.
+        g.fillStyle = T.bg;
+        g.fillRect(plotW, 0, axisW, H);
+        g.fillRect(0, plotH, W, axisH);
+        g.fillStyle = T.axis;
+        g.fillRect(plotW, 0, line, plotH);
+        g.fillRect(0, plotH, plotW + line, line);
+        g.fillStyle = T["axis-text"];
+        g.font = `${px(12)}px ${T.font}`;
+        g.textAlign = "right";
+        g.textBaseline = "middle";
+        for (let p = Math.ceil(lo / stepP) * stepP; p < hi; p += stepP) g.fillText(fmt.format(p), W - px(8), y(p));
+        g.textAlign = "center";
+        for (let i = 6; i < DATA.length; i += 12) {
+          const m = 9 * 60 + i * 15 - 6 * 15;
+          g.fillText(String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"), xc(i), plotH + axisH / 2);
+        }
+
+        // Value labels on the axes: crosshair in ink, last price in the live colour.
+        const tag = (text, yy, bg, fg, lamp) => {
+          g.fillStyle = bg;
+          g.fillRect(plotW, yy - px(10), axisW, px(20));
+          if (lamp) {
+            g.fillStyle = fg;
+            g.beginPath();
+            g.arc(plotW + px(7), yy, px(2.5), 0, 7);
+            g.fill();
+          }
+          g.fillStyle = fg;
+          g.font = `600 ${px(12)}px ${T.font}`;
+          g.textAlign = "right";
+          g.fillText(text, W - px(8), yy);
+        };
+        tag(fmt.format(cb.c), y(cb.c), T["label-bg"], T["label-text"]);
+        tag(fmt.format(b.c), y(b.c), live, stale ? T.bg : T["on-live"], !stale);
+        g.fillStyle = T["label-bg"];
+        g.fillRect(xc(ci) - px(28), plotH, px(56), axisH);
+        g.fillStyle = T["label-text"];
+        g.textAlign = "center";
+        g.fillText("19:00", xc(ci), plotH + axisH / 2);
+
+        // DOM text that follows the data (written once here; in the app at most 10 times a second).
+        document.getElementById("ohlc").textContent =
+          `O ${fmt.format(cb.o)}  H ${fmt.format(cb.h)}  L ${fmt.format(cb.l)}  C ${fmt.format(cb.c)}`;
+        document.getElementById("e20").textContent = fmt.format(E20[ci]);
+        document.getElementById("e50").textContent = fmt.format(E50[ci]);
+        document.getElementById("price").textContent = fmt.format(b.c);
+        const chg = ((b.c - DATA[0].o) / DATA[0].o) * 100;
+        const el = document.getElementById("chg");
+        el.textContent = (chg < 0 ? "−" : "+") + Math.abs(chg).toFixed(2) + "%";
+        el.className = "num " + (chg < 0 ? "down" : "up");
+        document.getElementById("stale-chip").hidden = !stale;
+        document.getElementById("lamp").className = "lamp" + (stale ? " lamp--off" : "");
+        document.getElementById("state").textContent = stale ? "Stale" : "Live";
+      }
+
+      function toggleTheme() {
+        const r = document.documentElement;
+        r.dataset.theme = r.dataset.theme === "light" ? "dark" : "light";
+        try { localStorage.setItem("theme", r.dataset.theme); } catch (e) {}
+        draw();
+      }
+      document.getElementById("theme").addEventListener("click", toggleTheme);
+      addEventListener("keydown", (e) => {
+        if (e.target instanceof HTMLInputElement) return;
+        if (e.key === "t" || e.key === "T") toggleTheme();
+        if (e.key === "s" || e.key === "S") { stale = !stale; draw(); }
+      });
+      // On a narrow window the dock is a sheet over the chart, so it starts closed.
+      if (innerWidth < 900) document.querySelector(".dock").hidden = true;
+      new ResizeObserver(draw).observe(document.getElementById("c"));
+      matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", draw);
+    </script>
+  </body>
+</html>

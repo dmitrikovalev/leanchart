@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LeanChart dev smoke page</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #101418; color: #b0b5ba; font: 13px system-ui; }
+      #chart { position: absolute; inset: 40px 0 0 0; }
+      #bar { height: 40px; display: flex; gap: 8px; align-items: center; padding: 0 8px; }
+    </style>
+  </head>
+  <body>
+    <div id="bar">
+      <button data-tf="1m">1m</button><button data-tf="5m">5m</button><button data-tf="1h">1h</button>
+      <button id="auto">Auto</button><button id="gap">Gap</button><button id="late">Late tick</button>
+      <button id="destroy">Destroy</button><span id="out"></span>
+    </div>
+    <div id="chart"></div>
+    <script type="module">
+      import { createChart } from "../src/lib/index.ts";
+      const chart = createChart(document.getElementById("chart"), {
+        timeframe: "1m", title: "SMOKE", watermark: "Synthetic data", indicators: ["EMA 20", "RSI 14"],
+      });
+      window.chart = chart;
+      let t = Math.floor(Date.now() / 1000 / 60) * 60 - 3000 * 60, p = 100;
+      const bars = [];
+      for (let i = 0; i < 3000; i++, t += 60) {
+        if (i > 2900 && i < 2910) continue; // a data gap
+        const o = p; p += (Math.random() - 0.5) * 0.8; const c = p;
+        bars.push({ time: t, open: o, high: Math.max(o, c) + Math.random() * 0.3, low: Math.min(o, c) - Math.random() * 0.3, close: c, volume: 10 + Math.random() * 90 });
+      }
+      chart.setHistory(bars);
+      let now = t, skip = 0;
+      const timer = setInterval(() => {
+        now += 7; if (skip > 0) { skip--; return; }
+        p += (Math.random() - 0.5) * 0.3;
+        chart.pushTick({ time: now, price: p, volume: Math.random() * 5 });
+      }, 100);
+      for (const b of document.querySelectorAll("[data-tf]")) b.onclick = () => chart.setTimeframe(b.dataset.tf);
+      let auto = false;
+      document.getElementById("auto").onclick = () => chart.setAutoTimeframe((auto = !auto));
+      document.getElementById("gap").onclick = () => (skip = 40);
+      document.getElementById("late").onclick = () => chart.pushTick({ time: now - 70, price: p + 3, volume: 1 });
+      document.getElementById("destroy").onclick = () => { clearInterval(timer); chart.destroy(); };
+      chart.on("integrity", (i) => (document.getElementById("out").textContent = JSON.stringify(i)));
+    </script>
+  </body>
+</html>

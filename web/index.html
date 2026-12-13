@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LeanChart: live demo</title>
+    <!-- No favicon file: an empty one saves a request and a 404 on every load. -->
+    <link rel="icon" href="data:," />
+    <script>
+      // The theme is chosen before first paint.
+      (function () {
+        var t = new URLSearchParams(location.search).get("theme");
+        try {
+          t = t || localStorage.getItem("theme");
+        } catch (e) {} // storage can be blocked
+        document.documentElement.dataset.theme =
+          t ||
+          (matchMedia("(prefers-color-scheme: light)").matches
+            ? "light"
+            : "dark");
+      })();
+    </script>
+  </head>
+  <body>
+    <!-- The demo shell is plain HTML and TypeScript: no framework. The chart
+         itself is the library in src/lib, used only through createChart. -->
+    <div class="app">
+      <header class="bar">
+        <div class="symbol">
+          <select id="symbol" class="btn btn--quiet" aria-label="Symbol"></select>
+          <span id="price" class="price num num--live" style="--ch: 10ch">–</span>
+        </div>
+
+        <div id="tfs" class="seg" role="group" aria-label="Timeframe">
+          <button
+            id="auto"
+            class="seg__item seg__item--auto"
+            aria-pressed="false"
+            title="Auto: the timeframe follows the zoom (A)"
+          >
+            Auto <span id="auto-tf" class="seg__tf">1m</span>
+          </button>
+        </div>
+
+        <span style="position: relative" class="wide-only">
+          <button id="ind" class="btn btn--quiet" aria-haspopup="menu" aria-expanded="false">
+            Indicators <span class="kbd">I</span>
+          </button>
+          <div
+            id="ind-menu"
+            class="pop"
+            role="menu"
+            aria-label="Indicators"
+            style="top: 38px; left: 0"
+            hidden
+          ></div>
+        </span>
+        <span id="typed" class="kbd" aria-live="polite" hidden></span>
+
+        <span class="bar__spacer"></span>
+        <button
+          id="dup"
+          class="btn btn--quiet wide-only"
+          aria-pressed="false"
+          title="Deliver every update twice: the chart counts and ignores the copies"
+        >
+          Duplicates
+        </button>
+        <button
+          id="outage"
+          class="btn btn--quiet wide-only"
+          title="Drop the feed for 75 seconds, then recover: the chart says it is stale, then marks what it filled in"
+        >
+          Outage
+        </button>
+        <button
+          id="stress"
+          class="btn btn--quiet wide-only"
+          aria-pressed="false"
+          title="Switch to the synthetic firehose (~1000 ticks/s), labelled as synthetic"
+        >
+          Stress
+        </button>
+        <a class="btn btn--quiet wide-only" href="/harness.html" title="Edge-case harness: no server needed">
+          Harness
+        </a>
+        <button id="theme" class="btn btn--icon" aria-label="Switch theme" title="Switch theme">
+          ◐
+        </button>
+      </header>
+
+      <main class="main">
+        <div class="panes">
+          <section id="pane" class="pane" tabindex="0" aria-label="Chart">
+            <div id="chart" style="position: absolute; inset: 0"></div>
+
+            <div id="hud" class="hud">
+              <span>Push to pixel</span>
+              <span class="num" data-v>–</span>
+              <span>Frame p99</span>
+              <span class="num" data-v>–</span>
+              <span>Frames</span>
+              <span class="num" data-v>–</span>
+            </div>
+
+            <div
+              id="hint"
+              class="chip"
+              hidden
+              style="position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 15"
+            >
+              Further → Auto <span class="kbd">A</span>
+            </div>
+
+            <div id="attrib" class="attrib"></div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="foot">
+        <span style="display: inline-flex; align-items: center; gap: 6px">
+          <span id="lamp" class="lamp lamp--off"></span>
+          <span id="status">Connecting</span>
+        </span>
+        <span id="rate" class="wide-only num"></span>
+        <span id="integrity" class="wide-only"></span>
+        <span class="bar__spacer"></span>
+        <span id="foot-attrib"></span>
+      </footer>
+    </div>
+    <script type="module" src="/src/demo/main.ts"></script>
+  </body>
+</html>

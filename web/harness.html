@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LeanChart harness: live feed edge cases, no server</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; background: #101418; color: #b0b5ba; font: 13px/1.4 system-ui, sans-serif; }
+      #panel { position: absolute; top: 0; right: 0; bottom: 0; width: 340px; overflow: auto; padding: 12px; box-sizing: border-box; border-left: 1px solid #2c3136; background: #171b20; }
+      #stage { position: absolute; top: 0; left: 0; right: 340px; bottom: 0; }
+      #chart { position: absolute; inset: 0; }
+      h1 { font-size: 15px; color: #eef0f3; margin: 0 0 4px; }
+      h2 { font-size: 13px; color: #eef0f3; margin: 14px 0 6px; }
+      p { margin: 0 0 8px; }
+      label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0; }
+      input[type="number"], select { width: 90px; background: #20252a; color: #eef0f3; border: 1px solid #4e5359; border-radius: 4px; padding: 2px 4px; }
+      button { background: #20252a; color: #eef0f3; border: 1px solid #4e5359; border-radius: 5px; padding: 4px 10px; cursor: pointer; margin: 2px 4px 2px 0; }
+      .out { margin: 6px 0; padding: 6px 8px; border-radius: 4px; background: #20252a; font-variant-numeric: tabular-nums; }
+      .ok { color: #37c695; } .bad { color: #fe5e51; } .warn { color: #f99549; }
+      .muted { color: #878d93; font-size: 12px; }
+      /* A phone: the chart on top, the panel below it, scrolling on its own. */
+      @media (max-width: 700px) {
+        #stage { right: 0; bottom: auto; height: 55vh; }
+        #panel { top: 55vh; width: auto; left: 0; border-left: none; border-top: 1px solid #2c3136; }
+        label { margin: 6px 0; }
+        input[type="number"], select { width: 110px; padding: 4px 6px; }
+        button { padding: 6px 12px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"><div id="chart"></div></div>
+    <aside id="panel">
+      <h1>LeanChart harness</h1>
+      <p class="muted">No server. A seeded synthetic feed (not market data) passes through chaos into the chart through its public API only. The reference is the bars built from the clean stream.</p>
+
+      <h2>Feed</h2>
+      <label>Seed <input id="seed" type="number" value="1" /></label>
+      <label>Ticks per second <input id="rate" type="number" value="5" min="0.1" step="0.1" /></label>
+      <label>Burst: 1000 ticks/s <input id="burst" type="checkbox" /></label>
+      <label>Volume
+        <select id="volume"><option value="volume">per tick</option><option value="dayVolume">day volume (cumulative)</option><option value="none">none (crypto, FX)</option></select>
+      </label>
+      <label>Speed (× real time) <input id="speed" type="number" value="1" min="0.1" step="0.5" /></label>
+
+      <h2>Chaos</h2>
+      <label>Duplicates, % <input id="dup" type="number" value="10" min="0" max="100" /></label>
+      <label>Reorder window, s <input id="reorder" type="number" value="5" min="0" /></label>
+      <label>Dropped ticks, % <input id="drop" type="number" value="0" min="0" max="100" /></label>
+      <label>Outage length, s <input id="outage" type="number" value="90" min="1" /></label>
+      <label>Random resizes <input id="resizes" type="checkbox" /></label>
+      <label>Random timeframe switches <input id="switches" type="checkbox" /></label>
+      <label>Semantic zoom (Auto) <input id="auto" type="checkbox" /></label>
+      <div>
+        <button id="disconnect">Disconnect, then backfill</button>
+        <button id="pause">Pause</button>
+        <button id="restart">Restart</button>
+      </div>
+      <p class="muted">Changes apply on Restart, except chaos rates, which apply at once. Parameters can be set in the URL, e.g. ?seed=3&amp;reorder=20&amp;dup=30.</p>
+
+      <h2>Invariant</h2>
+      <div id="invariant" class="out">…</div>
+      <div id="integrity" class="out">…</div>
+      <div id="feed" class="out">…</div>
+      <p class="muted">A reorder window longer than the 2-bar late window (120 s on 1m) breaks the invariant by design: such ticks are dropped and counted.</p>
+
+      <h2>Cleanup</h2>
+      <div>
+        <button id="leaktest">Create and destroy 100 charts</button>
+        <button id="destroy">Destroy this chart</button>
+      </div>
+      <div id="leaks" class="out">Not run.</div>
+      <p class="muted">Live counts, wrapped before the library loaded (the harness's own 50 ms interval is one of them):</p>
+      <div id="live" class="out">…</div>
+    </aside>
+    <script type="module" src="/src/harness/main.ts"></script>
+  </body>
+</html>
