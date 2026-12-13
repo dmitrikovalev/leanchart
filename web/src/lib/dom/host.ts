@@ -49,10 +49,7 @@ export class DomHost {
       const canvas = doc.createElement("canvas");
       canvas.style.cssText =
         "position:absolute;left:0;top:0;width:100%;height:100%;display:block;";
-      if (name === "cross") {
-        canvas.setAttribute("role", "img");
-        canvas.setAttribute("aria-label", options.label);
-      } else canvas.setAttribute("aria-hidden", "true");
+      canvas.setAttribute("aria-hidden", "true");
       // The bottom layer is opaque, which lets the browser skip blending it.
       const ctx = canvas.getContext("2d", { alpha: name !== "back" });
       if (!ctx) throw new Error("2D canvas is not available");
@@ -65,6 +62,12 @@ export class DomHost {
       };
       root.appendChild(canvas);
     }
+    // The chart is one focusable element: keys work while it has focus and
+    // never on the page around it.
+    root.tabIndex = 0;
+    root.setAttribute("role", "application");
+    root.setAttribute("aria-roledescription", "chart");
+    root.setAttribute("aria-label", DomHost.describe(options.label));
     container.appendChild(root);
     this.root = root;
     this.d.add(() => root.remove());
@@ -126,8 +129,12 @@ export class DomHost {
     }
   }
 
+  static describe(label: string): string {
+    return `${label}. Arrow keys pan and zoom, End goes to the live bar, Home resets the view.`;
+  }
+
   setLabel(label: string): void {
-    this.root.lastElementChild?.setAttribute("aria-label", label);
+    this.root.setAttribute("aria-label", DomHost.describe(label));
   }
 
   destroy(): void {

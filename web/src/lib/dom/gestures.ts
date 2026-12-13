@@ -12,6 +12,8 @@ import type { Disposables } from "./disposables";
 //           midpoint (moving the midpoint pans); tap = put the crosshair
 //           there; long press = inspect: the finger moves the crosshair and
 //           does not pan; double tap = reset
+//   keys    only while the chart has focus: ←/→ pan, ↑/↓ or +/− zoom,
+//           End = the live bar, Home = reset
 
 const LONG_PRESS_MS = 350;
 const TAP_MS = 300;
@@ -177,6 +179,38 @@ export function attachGestures(
 
   d.listen(el, "dblclick", () => {
     if (lastType === "mouse") model.resetView();
+  });
+
+  d.listen(el, "keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const mid = el.clientWidth / 2;
+    const step = Math.max(40, el.clientWidth / 8);
+    switch (e.key) {
+      case "ArrowLeft":
+        model.panBy(step);
+        break;
+      case "ArrowRight":
+        model.panBy(-step);
+        break;
+      case "ArrowUp":
+      case "+":
+      case "=":
+        model.zoomAt(1.25, mid);
+        break;
+      case "ArrowDown":
+      case "-":
+        model.zoomAt(0.8, mid);
+        break;
+      case "End":
+        model.goLive();
+        break;
+      case "Home":
+        model.resetView();
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
   });
 
   // A long press must not open the browser's context menu or text callout.

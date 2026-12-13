@@ -417,7 +417,8 @@
     touch-action: none;
   }
 
-  .pane:focus-visible {
+  .pane:focus-visible,
+  .pane [role="application"]:focus-visible {
     outline-offset: -2px;
   }
 

@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"charts/internal/feed"
@@ -32,6 +33,13 @@ type liveConfig struct {
 	replayDir   string
 	dataDir     string
 	replaySpeed float64
+
+	// settle is how long after a minute closes Twelve Data's REST is trusted
+	// to have it. On 2026-12-13 a seed at 15:16:20 still lacked BTC/USD's
+	// 15:15 bar.
+	settle time.Duration
+	// Tests point these at fakes; empty means Twelve Data.
+	restURL, wsURL string
 }
 
 func readLiveConfig() liveConfig {
@@ -41,6 +49,7 @@ func readLiveConfig() liveConfig {
 		replayDir:   envOr("REPLAY_DIR", "/opt/charts/replay"),
 		dataDir:     envOr("DATA_DIR", "/opt/charts/data"),
 		replaySpeed: 10,
+		settle:      75 * time.Second,
 	}
 	for _, s := range strings.Split(os.Getenv("TD_SYMBOLS"), ",") {
 		if s = strings.TrimSpace(s); s != "" {
@@ -69,6 +78,7 @@ type live struct {
 	rest     *feed.TwelveDataREST
 	recorder *feed.Recorder
 	store    *tiles.Store
+	settler  *settler
 }
 
 // startLive seeds and starts the Twelve Data symbols, the recorder and the
@@ -76,7 +86,10 @@ type live struct {
 func startLive(ctx context.Context, cfg liveConfig, symbols *symbol.Registry) *live {
 	l := &live{}
 	if cfg.key != "" && len(cfg.symbols) > 0 {
-		l.rest = &feed.TwelveDataREST{APIKey: cfg.key, CreditsPerMinute: cfg.credits}
+		l.rest = &feed.TwelveDataREST{APIKey: cfg.key, CreditsPerMinute: cfg.credits, BaseURL: cfg.restURL}
+		l.settler = &settler{delay: cfg.settle, run: func(ctx context.Context, sym string, w window) {
+			l.refetch(ctx, symbols, sym, w.from, w.to.Add(-time.Second))
+		}}
 		l.store = &tiles.Store{Dir: filepath.Join(cfg.dataDir, "tiles"), Fetch: l.fetchTile}
 		if err := os.MkdirAll(l.store.Dir, 0o755); err != nil {
 			slog.Warn("tile cache disabled", "err", err)
@@ -87,17 +100,37 @@ func startLive(ctx context.Context, cfg liveConfig, symbols *symbol.Registry) *l
 			slog.Warn("feed recorder disabled", "err", err)
 			l.recorder = nil
 		}
-		l.ws = &feed.TwelveDataWS{APIKey: cfg.key, Symbols: cfg.symbols}
-		l.ws.Reconnected = func(since, back time.Time) { l.backfill(ctx, cfg.symbols, symbols, since, back) }
+		l.ws = &feed.TwelveDataWS{APIKey: cfg.key, Symbols: cfg.symbols, URL: cfg.wsURL}
+		l.ws.Reconnected = func(since, back time.Time) {
+			l.backfill(ctx, cfg.symbols, symbols, since, back)
+			// REST may not have had the last silent minutes yet: fetch them
+			// again once it has.
+			for _, sym := range cfg.symbols {
+				l.settler.add(ctx, sym, window{since.Truncate(time.Minute), back.Truncate(time.Minute)})
+			}
+		}
 		if l.recorder != nil {
 			l.ws.Raw = l.recorder.Write
 		}
 		go func() {
 			// Seed first, so ticks merge into real history; then stream.
+			seeded := map[string]int64{}
 			for _, s := range cfg.symbols {
-				l.seed(ctx, s, symbols)
+				if t, ok := l.seed(ctx, s, symbols); ok {
+					seeded[s] = t
+				}
 			}
-			if err := l.ws.Run(ctx, func(t market.Tick) { symbols.Route(t) }); err != nil {
+			// The seed ends a minute or more before the first live tick: REST
+			// had not yet published the minutes that had just closed. Once it
+			// has, fetch each symbol's minutes from its last seeded bar to its
+			// first live one. Run calls emit from one goroutine.
+			if err := l.ws.Run(ctx, func(t market.Tick) {
+				if last, ok := seeded[t.Symbol]; ok {
+					delete(seeded, t.Symbol)
+					l.settler.add(ctx, t.Symbol, window{time.Unix(last, 0), time.UnixMilli(t.TS).Truncate(time.Minute)})
+				}
+				symbols.Route(t)
+			}); err != nil {
 				slog.Error("twelvedata stream", "err", err)
 			}
 		}()
@@ -108,8 +141,9 @@ func startLive(ctx context.Context, cfg liveConfig, symbols *symbol.Registry) *l
 	return l
 }
 
-// seed loads 1-minute and hourly history and registers the symbol.
-func (l *live) seed(ctx context.Context, sym string, symbols *symbol.Registry) {
+// seed loads 1-minute and hourly history and registers the symbol. It
+// returns the open time of the last 1-minute bar, if there was one.
+func (l *live) seed(ctx context.Context, sym string, symbols *symbol.Registry) (last int64, ok bool) {
 	m1, err := l.rest.TimeSeries(ctx, feed.SeriesQuery{Symbol: sym, TF: market.M1, OutputSize: 5000})
 	if err != nil {
 		slog.Error("seed 1min", "symbol", sym, "err", err)
@@ -143,6 +177,10 @@ func (l *live) seed(ctx context.Context, sym string, symbols *symbol.Registry) {
 	symbols.Add(symbol.Info{Symbol: sym, Name: name, Kind: symbol.KindLive, HasVolume: hasVolume,
 		Precision: max(2, m1.Precision), Attribution: true}, book)
 	slog.Info("seeded", "symbol", sym, "m1", len(m1.Bars), "h1", len(older), "volume", hasVolume)
+	if n := len(m1.Bars); n > 0 {
+		return m1.Bars[n-1].T, true
+	}
+	return 0, false
 }
 
 // backfill fetches the 1-minute bars of an upstream outage over REST and
@@ -150,26 +188,116 @@ func (l *live) seed(ctx context.Context, sym string, symbols *symbol.Registry) {
 // (chart-library-plan §4.9). One credit per symbol, through the same budget
 // as every REST call (TD_CREDITS_PER_MIN); at most 5000 minutes back.
 func (l *live) backfill(ctx context.Context, syms []string, symbols *symbol.Registry, since, back time.Time) {
-	from := since.Truncate(time.Minute)
-	if back.Sub(from) > 5000*time.Minute {
-		from = back.Add(-5000 * time.Minute).Truncate(time.Minute)
-	}
-	slog.Info("twelvedata: backfilling the outage", "from", from.UTC(), "to", back.UTC(), "symbols", len(syms))
+	slog.Info("twelvedata: backfilling the outage", "from", since.UTC(), "to", back.UTC(), "symbols", len(syms))
 	for _, sym := range syms {
-		a := symbols.Get(sym)
-		if a == nil {
-			continue
-		}
-		r, err := l.rest.TimeSeries(ctx, feed.SeriesQuery{Symbol: sym, TF: market.M1, Start: from, End: back, OutputSize: 5000})
-		if err != nil {
-			slog.Warn("backfill", "symbol", sym, "err", err)
-			continue
-		}
-		dctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		n, err := a.Backfill(dctx, r.Bars)
-		cancel()
-		slog.Info("backfilled", "symbol", sym, "bars", len(r.Bars), "changed", n, "err", err)
+		l.refetch(ctx, symbols, sym, since, back)
 	}
+}
+
+// refetch replaces a symbol's 1-minute bars in [from, to] (inclusive, at most
+// 5000 minutes back from to) with Twelve Data's: one credit.
+func (l *live) refetch(ctx context.Context, symbols *symbol.Registry, sym string, from, to time.Time) {
+	from = from.Truncate(time.Minute)
+	if to.Sub(from) > 5000*time.Minute {
+		from = to.Add(-5000 * time.Minute).Truncate(time.Minute)
+	}
+	a := symbols.Get(sym)
+	if a == nil || to.Before(from) {
+		return
+	}
+	r, err := l.rest.TimeSeries(ctx, feed.SeriesQuery{Symbol: sym, TF: market.M1, Start: from, End: to, OutputSize: 5000})
+	if err != nil {
+		slog.Warn("backfill", "symbol", sym, "err", err)
+		return
+	}
+	dctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	n, err := a.Backfill(dctx, r.Bars)
+	cancel()
+	slog.Info("backfilled", "symbol", sym, "from", from.UTC(), "to", to.UTC(), "bars", len(r.Bars), "changed", n, "err", err)
+}
+
+// window is a span of 1-minute bars, [from, to), to fetch again.
+type window struct{ from, to time.Time }
+
+// settler fetches windows of minutes again once REST has had delay to
+// settle the last of them. A window added while others wait joins the same
+// pass, merged with its symbol's: one REST call per symbol per pass, however
+// often the stream reconnects.
+type settler struct {
+	delay time.Duration
+	run   func(ctx context.Context, sym string, w window)
+
+	mu      sync.Mutex
+	pending map[string]window // non-empty while a pass waits
+}
+
+func (s *settler) add(ctx context.Context, sym string, w window) {
+	if !w.to.After(w.from) {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if old, ok := s.pending[sym]; ok {
+		w = window{minTime(old.from, w.from), maxTime(old.to, w.to)}
+	}
+	waiting := len(s.pending) > 0
+	if s.pending == nil {
+		s.pending = map[string]window{}
+	}
+	s.pending[sym] = w
+	if !waiting {
+		go s.wait(ctx)
+	}
+}
+
+// wait runs the pending windows when the latest of them has settled.
+func (s *settler) wait(ctx context.Context) {
+	for {
+		s.mu.Lock()
+		due := time.Time{}
+		for _, w := range s.pending {
+			due = maxTime(due, w.to.Add(s.delay))
+		}
+		d := time.Until(due)
+		if d <= 0 {
+			batch := s.pending
+			s.pending = nil
+			s.mu.Unlock()
+			syms := make([]string, 0, len(batch))
+			for sym := range batch {
+				syms = append(syms, sym)
+			}
+			sort.Strings(syms)
+			for _, sym := range syms {
+				slog.Info("twelvedata: fetching settled minutes again", "symbol", sym,
+					"from", batch[sym].from.UTC(), "to", batch[sym].to.UTC())
+				s.run(ctx, sym, batch[sym])
+			}
+			return
+		}
+		s.mu.Unlock()
+		t := time.NewTimer(d)
+		select {
+		case <-ctx.Done():
+			t.Stop()
+			return
+		case <-t.C:
+		}
+	}
+}
+
+func minTime(a, b time.Time) time.Time {
+	if b.Before(a) {
+		return b
+	}
+	return a
+}
+
+func maxTime(a, b time.Time) time.Time {
+	if b.After(a) {
+		return b
+	}
+	return a
 }
 
 // fetchTile loads a tile range from Twelve Data. "No data" is an empty tile.

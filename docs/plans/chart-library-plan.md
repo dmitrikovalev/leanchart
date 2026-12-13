@@ -2,6 +2,8 @@
 
 Date: 2026-12-13, 14:30 Dubai time. Trigger: the task text was released at 12:30 ([mnvx/hackathon-frontend](https://github.com/mnvx/hackathon-frontend), `README.md`). It asks for a framework-agnostic charting **library**, not the app for people and agents that `realtime-charts-plan.md` prepared. The user asked for a plan to close the gaps and deliver by 19:12.
 
+> **Status (2026-12-13, 15:35):** deployed to production at 15:16 with the real Twelve Data feed (BTC/USD, ETH/USD); the public repository is up at https://github.com/dmitrikovalev/leanchart. Fixes found on the live feed are committed and wait for the next deploy together with the server's first-connect backfill. Details in §11.
+>
 > **Status (2026-12-13, 15:20):** Phases 1–5 done except the checks on real devices; Phase 6 partly done (README and DECISIONS drafts, the public export script). 102 tests green. Not deployed and no public repository yet: both wait for the user's word. Details in §11.
 >
 > **Status (2026-12-13, 15:00):** Phases 1–3 done and committed (`8f74492`): the library with its three layers and `createChart`, the vanilla demo, React removed, 100 tests green. The 17:05 checkpoint is reached early. Not deployed: the key push and the deploy wait for the user's word. Phase 4 (harness page) is in progress in the parallel thread. Details in §11.
@@ -346,6 +348,16 @@ Each step that leaves this machine needs the user's word.
 
 ## 11. Implementation status
 
+**2026-12-13, 15:35:** deployed and published.
+
+- **Deploy** (user's word at 15:15): `deploy/env-push.sh --file .env.prod` (the server's env now has `TWELVE_DATA_API_KEY`, `TD_SYMBOLS`), then `deploy/deploy.sh`: version `2ecfbfc` on both entrances in 4.8 s. Upstream connected, BTC/USD and ETH/USD subscribed, about one tick a second each; Twelve Data sends no volume for them. Checked in headless Chrome against production: live chart, attribution in the pane and the footer, timeframe switches 1m → W and semantic zoom on real history, no console errors.
+- **Public repository** (user's word at 15:15, name `leanchart`): https://github.com/dmitrikovalev/leanchart, created from `tools/export-public.sh` at `60befe5` (141 files, `--check` passed: install, typecheck, 102 tests, build, go vet, go test; the scan found only `apikey` as a parameter name). Commits there use the GitHub noreply address. The working copy is `../leanchart`; updates are a new export synced into it, a commit and a push.
+- **Found on the live feed and fixed** (not deployed yet):
+  - a data-gap seam at the live edge after a server start: the REST seed did not yet hold the minute that had just closed, and the server backfilled only on an upstream reconnect (server, parallel thread, in progress);
+  - a false "revised" bar after a timeframe switch: the demo asked for older history for the derived bars before the snapshot arrived, and the cached page overwrote fresh bars (`a29ed1e`);
+  - the footer's update rate over 250 ms showed 0 or 4 updates/s on a one-tick-a-second market (`c8d0ba3`); its counters lagged because a repeated update draws no frame (`a29ed1e`); "duplicates" reads "repeats" there, since on a live market they are mostly ticks that did not change the bar.
+- **Also since 15:20:** the millisecond guard for column input (`f9d8e72`), keyboard pan and zoom on the focused chart (`e51ad8b`), the legend wraps and the toolbar scrolls on phones (`238c012`), the harness stacks on phones (`5ea7114`, parallel thread), `tools/collect-transcripts.py` (not exported), `docs/demo-video.md` (not exported).
+
 **2026-12-13, 15:20:** Phases 1–4 done; Phase 5 done except the checks on a real phone and in Safari; Phase 6 partly done. Commits up to `630affb` on `main`. Nothing deployed, no public repository.
 
 Since 15:00:
@@ -400,7 +412,7 @@ Waiting for the user's word: `deploy/env-push.sh --file .env.prod`, then `deploy
 
 ### Not done
 
-- **Waiting for the user's word:** the key push and the deploy (then the real feed, the server's backfill against Twelve Data, the demo URL in README); creating the public repository and pushing the export.
+- **Next deploy and repository update:** the fixes above with the server's first-connect backfill.
 - README and DECISIONS: final numbers and `TODO(verify)` marks (parallel thread).
 - Not verified: Safari, a real phone, a 120 Hz display.
 - The video (19:12–20:12) and the transcripts zip (by 19:12) are the user's.

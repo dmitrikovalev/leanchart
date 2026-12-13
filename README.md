@@ -13,6 +13,8 @@ Built in one day for the Twelve Data full-stack hackathon (Dubai, 2026-12-13). M
 
 ### Script tag, no build
 
+To try it without building anything, the bundle is served by the demo: `https://charts.sheddiboat.com/lib/leanchart.iife.js` for a script tag (a `LeanChart` global), `https://charts.sheddiboat.com/lib/leanchart.js` as an ES module. `npm run build:lib` makes the same files.
+
 ```html
 <div id="chart" style="height: 420px"></div>
 <script src="lib/leanchart.iife.js"></script>
@@ -41,6 +43,8 @@ chart.on("needHistory", ({ timeframe, before }) => loadOlder(timeframe, before).
 ### Embedded view (a WebView, an iframe, a dashboard tile)
 
 The chart fills its container and follows its size (`autoSize`, a `ResizeObserver`), or you call `chart.resize(width, height)` yourself when the host owns layout (`autoSize: false`). It binds nothing on `window` or `document`: no global keys, no global listeners, so it cannot take input from the page around it. `destroy()` removes everything it created.
+
+**Keyboard.** The chart's root is one focusable element (role `application`, described as a chart, with its keys in its accessible name). While it has focus: ← and → pan, ↑ and ↓ (or + and −) zoom, End goes to the live bar, Home resets the view. Without focus it takes no keys.
 
 ### Twelve Data, straight from a browser
 
@@ -126,10 +130,11 @@ The rules are explicit, in `web/src/lib/core/`, and tested; the Go server applie
 
 **Stated limits** (what no client can know):
 - Twelve Data stamps ticks with whole seconds and no id. Two identical trades in one second cannot be told from a replay, and the order of ticks within one second is the order they arrive in. With `dayVolume` a lost duplicate costs no volume; with per-tick `volume` it can.
+- The duplicate counter cannot tell a re-delivered update from one that changed nothing, and counts both. On our live feed most of them are the second kind: the server sends the forming bar on every tick, and a tick at the bar's current close (crypto has no volume) sends the same bar again. The demo's footer calls them "repeats ignored".
 - With `dayVolume`, a total that arrives after a later one adds nothing, so out-of-order delivery across a bar boundary can move volume into the later bar (the total is kept).
 - With `dayVolume`, after a backfill the first live total is the new base: the volume traded between the end of the backfill and that first tick is counted in neither, so the bar of each reconnect can be short by at most one tick's volume. Keeping the old base instead would count the whole outage twice.
 
-**Reconnects:** `setConnection("reconnecting")` switches to the stale palette at once. After the reconnect, send the outage window with `mergeHistory`: the gaps close, and every bar it adds inside or after the data, and the forming bar it completes, is marked backfilled (a closed bar it changes is marked revised; bars older than the first one, a history page, are not marked). Our server does this for its clients: when the upstream Twelve Data socket comes back it fetches the silent window over REST and sends those bars as late bars.
+**Reconnects:** `setConnection("reconnecting")` switches to the stale palette at once. After the reconnect, send the outage window with `mergeHistory`: the gaps close, and every bar it adds inside or after the data, and the forming bar it completes, is marked backfilled (a closed bar it changes is marked revised; bars older than the first one, a history page, are not marked). Our server does this for its clients: when the upstream Twelve Data socket comes back it fetches the silent window over REST and sends those bars as late bars. Twelve Data's REST publishes a minute some seconds after it closes, so 75 s after the last silent minute closes the server fetches that window once more; it does the same for the minutes between its startup history and the first live tick.
 
 **Missing intervals:** the time axis has one slot per bar, so nights and weekends of equities take no space; a missing bucket is drawn as a seam with a mark on the time axis and named in the legend. With `continuous: true` (24/7 markets) every missing bucket is a data gap; otherwise a gap across a day boundary is a session break.
 
