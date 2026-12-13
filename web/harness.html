@@ -11,6 +11,9 @@
       #stage { position: absolute; top: 0; left: 0; right: 340px; bottom: 0; }
       #chart { position: absolute; inset: 0; }
       h1 { font-size: 15px; color: #eef0f3; margin: 0 0 4px; }
+      .pages { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 10px; }
+      .pages a { color: #59aaf8; text-decoration: none; }
+      .pages a:hover { text-decoration: underline; }
       h2 { font-size: 13px; color: #eef0f3; margin: 14px 0 6px; }
       p { margin: 0 0 8px; }
       label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0; }
@@ -32,6 +35,11 @@
   <body>
     <div id="stage"><div id="chart"></div></div>
     <aside id="panel">
+      <nav class="pages" aria-label="Pages">
+        <a href="./">← Live demo</a>
+        <a href="examples/vanilla.html">Script-tag example</a>
+        <a href="examples/twelvedata.html">Twelve Data example</a>
+      </nav>
       <h1>LeanChart harness</h1>
       <p class="muted">No server. A seeded synthetic feed (not market data) passes through chaos into the chart through its public API only. The reference is the bars built from the clean stream.</p>
 
