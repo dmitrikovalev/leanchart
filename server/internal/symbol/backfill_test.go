@@ -60,6 +60,10 @@ func TestBackfillFillsTheGapAndMergesCoarserBars(t *testing.T) {
 	var sawMinute, sawHour bool
 	for _, m := range rec.msgs {
 		s := string(m)
+		// Every bar of a backfill is marked, so clients merge it as history.
+		if !strings.HasSuffix(s, `,"bf":1}`) {
+			t.Fatalf("a backfilled bar without the backfill mark: %s", s)
+		}
 		sawMinute = sawMinute || strings.Contains(s, `"tf":"1m","b":[1797163320`)
 		sawHour = sawHour || strings.Contains(s, `"tf":"1h","b":[1797163200,100,110,95`)
 	}

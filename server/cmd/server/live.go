@@ -102,7 +102,10 @@ func startLive(ctx context.Context, cfg liveConfig, symbols *symbol.Registry) *l
 		}
 		l.ws = &feed.TwelveDataWS{APIKey: cfg.key, Symbols: cfg.symbols, URL: cfg.wsURL}
 		l.ws.Reconnected = func(since, back time.Time) {
-			l.backfill(ctx, cfg.symbols, symbols, since, back)
+			// Up to the minute before the current one: the current minute is
+			// still forming from live ticks, and REST's partial copy of it
+			// would replace the live bar and lose the ticks since the reconnect.
+			l.backfill(ctx, cfg.symbols, symbols, since, back.Truncate(time.Minute).Add(-time.Second))
 			// REST may not have had the last silent minutes yet: fetch them
 			// again once it has.
 			for _, sym := range cfg.symbols {

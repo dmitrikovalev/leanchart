@@ -217,6 +217,13 @@ export class Feed {
       case "bar": {
         if (!a || m.s !== a.symbol || m.tf !== a.tf) return;
         this.stats.bars++;
+        if (m.bf) {
+          // The server filled an upstream outage from REST: merge it as
+          // history, so the chart marks what it had missed.
+          if (!this.chaos.down)
+            this.chart.mergeHistory([toBar(m.b)], { timeframe: a.tf });
+          return;
+        }
         // During a simulated outage the page must not show prices either.
         if (!this.chaos.down) this.stats.lastPrice = m.b[4];
         this.chaos.push(toBar(m.b), a.tf);

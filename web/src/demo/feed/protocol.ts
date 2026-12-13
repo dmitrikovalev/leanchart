@@ -30,7 +30,16 @@ export type ServerMessage =
       srv: number;
     }
   /** The whole bar after a tick; ts is the tick's time (ms), srv the server receive time (ms). */
-  | { t: "bar"; s: string; tf: string; b: BarTuple; ts: number; srv: number }
+  | {
+      t: "bar";
+      s: string;
+      tf: string;
+      b: BarTuple;
+      ts: number;
+      srv: number;
+      /** 1: the bar comes from history after an upstream outage (a backfill). */
+      bf?: 1;
+    }
   | { t: "pong"; c: number; srv: number }
   | { t: "error"; id: number; error: string };
 

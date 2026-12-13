@@ -127,7 +127,7 @@ func (a *Actor) apply(t market.Tick) {
 	a.lastRecv.Store(t.Recv)
 	a.lastTS.Store(t.TS)
 	before := a.book.Series[market.M1].Dropped
-	a.book.Apply(t, func(tf market.TF, b market.Bar) { a.publish(tf, b, t.TS, t.Recv) })
+	a.book.Apply(t, func(tf market.TF, b market.Bar) { a.publish(tf, b, t.TS, t.Recv, false) })
 	if d := a.book.Series[market.M1].Dropped - before; d > 0 {
 		a.dropped.Add(int64(d))
 	}
@@ -135,8 +135,10 @@ func (a *Actor) apply(t market.Tick) {
 
 // publish sends a whole bar to the subscribers of (symbol, tf), serialised
 // once (plan D6). ts is the time (ms) of the tick behind it, srv the server
-// receive time.
-func (a *Actor) publish(tf market.TF, b market.Bar, ts, srv int64) {
+// receive time. backfill marks a bar that comes from history after an
+// outage ("bf":1), so a client can merge it as history instead of taking it
+// as a live update, and say so.
+func (a *Actor) publish(tf market.TF, b market.Bar, ts, srv int64, backfill bool) {
 	subs := a.subs[tf]
 	if len(subs) == 0 {
 		return
@@ -148,6 +150,9 @@ func (a *Actor) publish(tf market.TF, b market.Bar, ts, srv int64) {
 	msg = strconv.AppendInt(msg, ts, 10)
 	msg = append(msg, `,"srv":`...)
 	msg = strconv.AppendInt(msg, srv, 10)
+	if backfill {
+		msg = append(msg, `,"bf":1`...)
+	}
 	msg = append(msg, '}')
 	key := Key{Stream: a.Stream(tf), T: b.T}
 	for _, s := range subs {
@@ -178,7 +183,7 @@ func (a *Actor) Backfill(ctx context.Context, m1 []market.Bar) (int, error) {
 			}
 			fine.Upsert(nb)
 			changed++
-			a.publish(market.M1, nb, nb.T*1000, now)
+			a.publish(market.M1, nb, nb.T*1000, now, true)
 			dv := nb.V
 			if had {
 				dv = volumeDelta(old.V, nb.V)
@@ -204,7 +209,7 @@ func (a *Actor) Backfill(ctx context.Context, m1 []market.Bar) (int, error) {
 					}
 				}
 				s.Upsert(cb)
-				a.publish(tf, cb, nb.T*1000, now)
+				a.publish(tf, cb, nb.T*1000, now, true)
 			}
 		}
 	})
