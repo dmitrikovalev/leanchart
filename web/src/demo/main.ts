@@ -191,6 +191,8 @@ $("stress").addEventListener("click", () => {
 $("dup").addEventListener("click", () => {
   chaos.duplicates = !chaos.duplicates;
   $("dup").setAttribute("aria-pressed", String(chaos.duplicates));
+  // Say what it does: every update now arrives twice (the footer counts the copies).
+  $("dup").textContent = chaos.duplicates ? "Duplicates ×2" : "Duplicates";
 });
 
 $("outage").addEventListener("click", () => {

@@ -221,6 +221,13 @@
   .btn--quiet:hover {
     color: var(--text);
   }
+  /* A toggle that is on (Duplicates, Stress) reads like a chosen timeframe:
+     the quiet hover tint alone was too faint to see. */
+  .btn[aria-pressed="true"],
+  .btn[aria-pressed="true"]:hover {
+    background: var(--inverse);
+    color: var(--on-inverse);
+  }
 
   /* Revoke, clear, delete. */
   .btn--danger {

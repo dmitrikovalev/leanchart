@@ -6,11 +6,11 @@ The task asked for a lean charting library, written from scratch, that survives 
 
 ## 1. Research: what the tools do
 
-Two rounds, in this order: round 1 (Fri–Sat, before the task text) measured TradingView and Lightweight Charts for the task we expected; round 2 (after the task text) read the documentation of every tool the task names and then ran the same checks on five libraries side by side. The full write-up, with friction evidence, the comparison table and the raw numbers, is [docs/research.md](docs/research.md).
+Two rounds, in this order: round 1 - measured TradingView and Lightweight Charts for the task we expected; round 2 - read the documentation of every tool the task names and then ran the same checks on five libraries side by side. The full write-up, with friction evidence, the comparison table and the raw numbers, is [docs/research.md](docs/research.md).
 
 ### TradingView (the web app)
 
-Measured by us on 2026-12-11 in headless Chrome (MacBook, 1440×900 at DPR 2, cold cache), `BINANCE:BTCUSDT` 1m, anonymous user. Scripts in `tools/bench/`, method and caveats in `docs/plans/realtime-charts-plan.md` §2.3–2.4.
+`BINANCE:BTCUSDT` 1m, anonymous user. Scripts in `tools/bench/`, method and caveats in `docs/plans/realtime-charts-plan.md` §2.3–2.4.
 
 | What | Measured |
 |---|---|
