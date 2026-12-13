@@ -56,6 +56,28 @@ describe("BarStore.upsert", () => {
     expect(s.touched).toBe(1);
   });
 
+  it("a live update of the last history bar continues it, without a revised mark", () => {
+    // History often ends with the bucket that is still open.
+    const s = filled([60, 120, 180]);
+    expect(s.hasForming).toBe(false);
+    expect(up(s, 180, 12)).toBe(Change.Forming);
+    expect(s.hasForming).toBe(true);
+    expect(s.flags[2]).toBe(0);
+    expect(s.revised).toBe(0);
+    // A bar with a newer one after it is closed: changing it is a revision.
+    expect(up(s, 120, 13)).toBe(Change.Closed);
+    expect(s.flags[1]! & BarFlag.Revised).toBeTruthy();
+  });
+
+  it("a backfill that includes the forming minute, then live updates of it", () => {
+    const s = filled([60, 120]);
+    up(s, 180, 10.5); // forming when the feed dropped
+    s.merge(toColumns([bar(180, 11), bar(240)])); // 240 is still open
+    expect(up(s, 240, 12)).toBe(Change.Forming);
+    expect(Array.from(s.flags.subarray(2, 4))).toEqual([BarFlag.Backfilled, BarFlag.Backfilled]);
+    expect(s.revised).toBe(0);
+  });
+
   it("inserts an older bar in order and flags it as backfilled", () => {
     const s = filled([60, 240]);
     expect(s.gapAfter(0)).toBe(2);

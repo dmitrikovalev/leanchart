@@ -248,10 +248,15 @@ export class ChartModel {
       this.notePush(now);
       this.applied(s, change);
     }
-    this.rollup(tf, bar.time);
+    this.rollup(tf, bar.time, now);
   }
 
-  /** Applies one tick to every timeframe that has bars. */
+  /**
+   * Applies one tick. Candles are built from ticks only in the timeframes
+   * the host feeds (the sources); a derived timeframe is updated from its
+   * source by aggregation, so it can never hold a tick its source dropped
+   * and stays equal to the aggregation across timeframe switches.
+   */
   pushTick(tick: Tick, now = 0): void {
     if (!(tick.price > 0) || !Number.isFinite(tick.time)) return;
     this.lastUpdate = now;
@@ -260,9 +265,13 @@ export class ChartModel {
       this.hostFed.add(this.options.timeframe);
     }
     if (!this.stores.has(this.tf)) this.ensureStore(this.tf);
-    for (const [tf, s] of this.stores) {
+    // The counters describe the feed as the shown timeframe receives it:
+    // for a derived timeframe, as its source receives it.
+    const counted = this.sourceOf(this.tf)?.tf ?? this.tf;
+    for (const [tf, s] of [...this.stores]) {
+      if (this.sourceOf(tf)) continue; // derived: follows its source below
       const outcome = this.builder(tf, s, tick).apply(tick);
-      if (tf === this.tf) {
+      if (tf === counted) {
         if (outcome.status === "duplicate") this.tickDuplicates++;
         else if (outcome.status === "dropped") this.lateDropped++;
         if (outcome.outOfOrder) this.outOfOrder++;
@@ -270,11 +279,18 @@ export class ChartModel {
       if (!outcome.bar) continue;
       const b = outcome.bar;
       const change = s.upsert(b.time, b.open, b.high, b.low, b.close, b.volume);
-      if (change !== Change.None && tf === this.tf) {
+      if (change === Change.None) continue;
+      if (tf === this.tf) {
         this.notePush(now);
         this.applied(s, change);
       }
+      this.rollup(tf, b.time, now);
     }
+  }
+
+  /** The source a timeframe is derived from, or null when it is a source itself. */
+  private sourceOf(tf: TF): BarStore | null {
+    return this.hostFed.has(tf) ? null : this.finestSource(tf);
   }
 
   /**
@@ -329,7 +345,7 @@ export class ChartModel {
   }
 
   /** Updates the derived coarser bars that contain the bar of `tf` at `t`. */
-  private rollup(tf: TF, t: number): void {
+  private rollup(tf: TF, t: number, now = 0): void {
     const src = this.stores.get(tf);
     if (!src) return;
     for (const [dtf, d] of this.stores) {
@@ -350,7 +366,10 @@ export class ChartModel {
         agg.v[0]!,
       );
       this.unseeded.add(dtf);
-      if (dtf === this.tf && change !== Change.None) this.applied(d, change);
+      if (dtf === this.tf && change !== Change.None) {
+        this.notePush(now);
+        this.applied(d, change);
+      }
     }
   }
 
@@ -485,7 +504,7 @@ export class ChartModel {
       duplicates: this.tickDuplicates + (s?.duplicates ?? 0),
       outOfOrder: this.outOfOrder,
       lateDropped: this.lateDropped,
-      gaps: s ? s.gaps((a, b) => isSessionBreak(a, b, continuous)) : 0,
+      gaps: s ? s.gaps((a, b) => isSessionBreak(a, b, continuous), String(continuous)) : 0,
       revised: s?.revised ?? 0,
       backfilled: s?.backfilled ?? 0,
       reconnects: this.reconnects,
@@ -767,12 +786,20 @@ export class ChartModel {
     const s = this.store;
     this.ticksThisFrame = 0;
     this.pendingPush.length = 0;
-    if (s && s.n > this.options.maxBars && this.time.following()) {
-      const dropped = s.trim(this.options.maxBars);
-      if (dropped > 0) {
-        this.time.n = s.n;
-        this.indFrom = 0;
-        this.invalidate(Dirty.All);
+    // maxBars holds for every timeframe. The shown one is trimmed only while
+    // the view follows live, so the bars under a view in the past stay.
+    for (const [tf, st] of this.stores) {
+      if (st.n <= this.options.maxBars) continue;
+      if (tf === this.tf) {
+        if (!this.time.following()) continue;
+        const dropped = st.trim(this.options.maxBars);
+        if (dropped > 0) {
+          this.time.n = st.n;
+          this.indFrom = 0;
+          this.invalidate(Dirty.All);
+        }
+      } else {
+        st.trim(this.options.maxBars);
       }
     }
     if (s && s.n > 0 && this.from < 100)

@@ -139,7 +139,7 @@ export interface ChartApi {
     bars: readonly BarInput[] | BarColumns,
     options?: { timeframe?: TF | string },
   ): void;
-  /** Applies one price event; candles are built for every loaded timeframe. */
+  /** Applies one price event to the fed timeframes; derived ones follow by aggregation. */
   pushTick(tick: Tick): void;
   /** Writes one whole bar by its open time. Idempotent. */
   pushBar(bar: BarInput, options?: { timeframe?: TF | string }): void;

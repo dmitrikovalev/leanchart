@@ -6,8 +6,10 @@ import { BarFlag, type Bar, type BarColumns } from "./types";
 // Update rules (docs: README "Update rules"). The key of a bar is its open
 // time, so every write is idempotent:
 //   - same key, same values   -> a duplicate: counted, nothing changes;
-//   - same key, other values  -> the bar is replaced; a closed bar is
-//                                flagged Revised;
+//   - same key, other values  -> the bar is replaced; a closed bar (one
+//                                with a newer bar after it) is flagged
+//                                Revised; a live update of the last bar
+//                                makes it the forming bar instead;
 //   - new key after the last  -> appended; from the live stream it becomes
 //                                the forming bar, from a history merge it
 //                                is flagged Backfilled (it was not received
@@ -56,6 +58,7 @@ export class BarStore {
   backfilled = 0;
 
   private gapsAt = -1;
+  private gapsKey = "";
   private gapCount = 0;
 
   constructor(readonly tf: TF) {}
@@ -170,6 +173,11 @@ export class BarStore {
         this.duplicates++;
         return Change.None;
       }
+      // The last bar is closed only once a newer bar exists. History often
+      // ends with the bucket that is still open (Twelve Data's REST returns
+      // it), so a live update of the last bar continues it: it becomes the
+      // forming bar and is not marked revised.
+      if (live && i === this.n - 1) this.hasForming = true;
       const forming = i === this.n - 1 && this.hasForming;
       this.put(i, t, o, h, l, c, v);
       this.touched = i;
@@ -256,12 +264,15 @@ export class BarStore {
    * Number of missing intervals in the whole series (cached per version).
    * `isBreak` tells a session break (no data expected) from missing data.
    */
-  gaps(isBreak?: (prev: number, next: number) => boolean): number {
-    if (this.gapsAt === this.version) return this.gapCount;
+  gaps(isBreak?: (prev: number, next: number) => boolean, key = ""): number {
+    // `key` names what isBreak depends on (the continuous option): a new key
+    // recounts even when the bars did not change.
+    if (this.gapsAt === this.version && this.gapsKey === key) return this.gapCount;
     let k = 0;
     for (let i = 0; i + 1 < this.n; i++)
       if (this.gapAfter(i) > 0 && !isBreak?.(this.t[i]!, this.t[i + 1]!)) k++;
     this.gapsAt = this.version;
+    this.gapsKey = key;
     this.gapCount = k;
     return k;
   }

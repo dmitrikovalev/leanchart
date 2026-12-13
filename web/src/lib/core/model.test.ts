@@ -179,6 +179,45 @@ describe("timeframes", () => {
   });
 });
 
+describe("review fixes (2026-12-13)", () => {
+  it("a late tick does not make a derived timeframe differ from its source", () => {
+    const { m } = make();
+    m.setHistory(toColumns(history(30)));
+    m.setTimeframe("5m");
+    for (let k = 0; k < 6; k++) m.pushTick({ time: T0 + 30 * 60 + k * 60 + 1, price: 100 }, 1);
+    // About 4 minutes late: outside the 2-bar window of 1m.
+    m.pushTick({ time: T0 + 31 * 60 + 30, price: 150 }, 2);
+    const shown = Array.from(m.store!.h.subarray(0, m.store!.n));
+    const agg = aggregate(m.storeOf("1m")!, "5m");
+    expect(shown.slice(-2)).toEqual(Array.from(agg.h.subarray(0, agg.n)).slice(-2));
+    expect(Math.max(...shown)).toBeLessThan(150);
+    // The drop is counted while the derived timeframe is shown.
+    expect(m.integrity().lateDropped).toBe(1);
+    m.setTimeframe("1m");
+    m.setTimeframe("5m");
+    expect(Array.from(m.store!.h.subarray(0, m.store!.n))).toEqual(shown);
+  });
+
+  it("the gap count follows the continuous option without a data change", () => {
+    const { m } = make();
+    const fri = Date.UTC(2026, 11, 11, 20, 59) / 1000;
+    const mon = Date.UTC(2026, 11, 14, 14, 30) / 1000;
+    const bar = (time: number) => ({ time, open: 1, high: 1, low: 1, close: 1 });
+    m.setHistory(toColumns([bar(fri), bar(mon)]));
+    expect(m.integrity().gaps).toBe(1);
+    m.options.continuous = false;
+    expect(m.integrity().gaps).toBe(0);
+  });
+
+  it("maxBars trims every timeframe, not only the shown one", () => {
+    const { m } = make({ maxBars: 100 });
+    m.setHistory(toColumns(history(300)));
+    m.setTimeframe("5m");
+    frame(m);
+    expect(m.storeOf("1m")!.n).toBe(100);
+  });
+});
+
 describe("reconnect", () => {
   it("fills an outage from a backfill and says what it filled", () => {
     const { m } = make();

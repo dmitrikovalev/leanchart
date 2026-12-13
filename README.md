@@ -120,12 +120,12 @@ The rules are explicit, in `web/src/lib/core/`, and tested; the Go server applie
 
 **Bars** (`pushBar`, `mergeHistory`), keyed by open time:
 - same time, same values: nothing changes and nothing is redrawn; `pushBar` counts it as a duplicate, `mergeHistory` does not (history pages overlap by design);
-- same time, other values: replaces the bar; a closed bar is marked revised;
+- same time, other values: replaces the bar. A bar is closed once a newer bar exists, and changing a closed bar marks it revised. A live update of the last bar continues it instead (history often ends with the bucket that is still open; Twelve Data's REST returns it), so it becomes the forming bar without a mark;
 - a new time after the last bar: with `pushBar` it is appended and becomes the forming bar; with `mergeHistory` it is appended as a closed bar and marked backfilled (see Reconnects);
 - a new time before the last bar: inserted in order and marked backfilled; the gap it was in shrinks or closes;
 - with `mergeHistory`, bars older than the first one (a history page) are added unmarked.
 
-**Ticks** (`pushTick`, `lib/core/ticks.ts`, a port of the server's rules):
+**Ticks** (`pushTick`, `lib/core/ticks.ts`, a port of the server's rules). Candles are built from ticks only in the timeframes you feed; a derived timeframe follows its source by aggregation, so it never holds a tick the source dropped and looks the same before and after a timeframe switch:
 - a bar opens at the start of the tick's bucket; a tick exactly on a boundary opens the next bar; an empty bucket produces no bar (a gap, never a flat bar);
 - high and low take every tick; **close takes the tick with the latest time and open the tick with the earliest**, so a tick that arrives out of order lands where it belongs instead of moving the close back;
 - a tick for one of the last 2 closed bars revises that bar; an older one is dropped and counted;
